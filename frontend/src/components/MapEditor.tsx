@@ -33,7 +33,7 @@ const TOOLS: { tool: Tool; label: string; mode: string; hint: string }[] = [
 
 // How a new shape looks, depending on the tool that drew it. color = the side's color.
 function defaultProps(tool: Tool, color: string) {
-  if (tool === 'area') return { fill: color, stroke: color, 'fill-opacity': 0.35 }
+  if (tool === 'area') return { fill: color, stroke: color, 'fill-opacity': 0.35, 'stroke-width': 1.5 }
   if (tool === 'line') return { stroke: color, 'stroke-width': 3, arrow: false }
   if (tool === 'arrow') return { stroke: color, 'stroke-width': 4, arrow: true }
   return { icon: tool } // fighting / explosion / text
@@ -414,17 +414,33 @@ export default function MapEditor({ map, country: tabCountry, onEditingChange, o
             </label>
           )}
 
-          {/* Border of an area / thickness of a line: 0.5 (thin) to 10 (thick). 3 = the usual width on the map. */}
+          {/* Border of an area / thickness of a line: 0.5 (thin) to 10 (thick).
+              With no width saved: 1.5 for an area's border, 3 for a line (the same as on the map). */}
           {p.mode !== 'point' && (
             <label>
-              {p.mode === 'polygon' ? 'Border thickness' : 'Line thickness'}: {p['stroke-width'] ?? 3}
+              {p.mode === 'polygon' ? 'Border thickness' : 'Line thickness'}: {p['stroke-width'] ?? (p.mode === 'polygon' ? 1.5 : 3)}
               <input
                 type="range"
                 min={0.5}
                 max={10}
                 step={0.5}
-                value={p['stroke-width'] ?? 3}
+                value={p['stroke-width'] ?? (p.mode === 'polygon' ? 1.5 : 3)}
                 onChange={(e) => updateSelected({ 'stroke-width': Number(e.target.value) })}
+              />
+            </label>
+          )}
+
+          {/* How see-through an area's color is: 0% (only the border) to 100% (solid). 35% = the usual. */}
+          {p.mode === 'polygon' && (
+            <label>
+              Fill opacity: {Math.round((p['fill-opacity'] ?? 0.35) * 100)}%
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={p['fill-opacity'] ?? 0.35}
+                onChange={(e) => updateSelected({ 'fill-opacity': Number(e.target.value) })}
               />
             </label>
           )}

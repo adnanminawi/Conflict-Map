@@ -85,7 +85,8 @@ export async function setupShapeLayers(map: maplibregl.Map) {
 
   // Draw areas and lines under the city names, so the names stay readable
   const firstLabelLayer = map.getStyle().layers.find((l) => l.type === 'symbol')?.id
-  const width = ['coalesce', ['get', 'stroke-width'], 3]
+    // The width saved on the shape, else 1.5 for an area's border and 3 for a line
+  const width = ['coalesce', ['get', 'stroke-width'], ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], 1.5, 3]]
 
   // 3. Areas: filled with their color
   map.addLayer(
