@@ -488,7 +488,7 @@ export default function MapPage() {
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
   const typeIcons: Partial<Record<Category, number>> = {} // only the types whose most-used picture is an icon of their own
-  for (const [type, counts] of Object.entries(iconCounts)) {
+   if (country !== ALL) for (const [type, counts] of Object.entries(iconCounts)) {
     const [topId] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
     if (topId > 0) typeIcons[type as Category] = topId
   }
