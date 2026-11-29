@@ -478,6 +478,20 @@ export default function MapPage() {
       if (icon === 'fighting' || icon === 'explosion') addOne(icon)
     }
   }
+  // The picture each base type uses most in the selected country: an icon of its own from a KMZ (a flag…),
+  // or the usual type icon. The map key shows that one, so the key looks like the map.
+  const iconCounts: Record<string, Map<number, number>> = {} // type → (icon id → how many bases; 0 = the type icon)
+  for (const l of locations) {
+    if (!inCountry(l.country_code, country)) continue
+    const counts = (iconCounts[l.type_code] ??= new Map())
+    const id = l.icon_id ?? 0
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  const typeIcons: Partial<Record<Category, number>> = {} // only the types whose most-used picture is an icon of their own
+  for (const [type, counts] of Object.entries(iconCounts)) {
+    const [topId] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
+    if (topId > 0) typeIcons[type as Category] = topId
+  }
 
   // The newest frontline date of the selected country, e.g. "21 November 2026"
   const frontlineDate = layers
@@ -588,6 +602,7 @@ export default function MapPage() {
           visible={visible}
           onToggle={toggle}
           counts={typeCounts}
+          typeIcons={typeIcons}
           onShowAll={() => setVisible(ALL_VISIBLE)}
         />
 

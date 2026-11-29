@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Category, LegendSide, Visible } from '../map/filters'
+import { iconUrl } from '../map/fileIcons'
 import militaryBaseIcon from '../assets/icons/military_base.png'
 import airportIcon from '../assets/icons/airport.png'
 import navalBaseIcon from '../assets/icons/naval_base.png'
@@ -20,6 +21,7 @@ interface Props {
   visible: Visible
   onToggle: (category: Category) => void
   counts: Partial<Record<Category, number>> // how many of each the selected country has (0 or missing = no row)
+  typeIcons: Partial<Record<Category, number>> // a type whose bases mostly use an icon of their own (a flag…): its icon id
   onShowAll: () => void // switch every type back on
 }
 
@@ -62,6 +64,7 @@ export default function MapLegend({
   visible,
   onToggle,
   counts,
+  typeIcons,
   onShowAll,
 }: Props) {
   // Open on computers, closed on phones (it would cover the map)
@@ -126,7 +129,8 @@ export default function MapLegend({
                   <label key={t.category} className={visible[t.category] ? 'map-key-row' : 'map-key-row off'}>
                     <input type="checkbox" checked={visible[t.category]} onChange={() => onToggle(t.category)} />
                     {t.icon ? (
-                      <img className="map-key-icon" src={t.icon} alt="" />
+                      // The icon the map uses for this type here: its own (a flag from the KMZ) or the usual one
+                      <img className="map-key-icon" src={typeIcons[t.category] ? iconUrl(typeIcons[t.category]!) : t.icon} alt="" />
                     ) : (
                       <LegendMark category={t.category} />
                     )}
