@@ -63,7 +63,7 @@ export function createDraw(map: maplibregl.Map): TerraDraw {
           fillColor: (f) => color(f, 'fill'),
           fillOpacity: (f) => num(f, 'fill-opacity', 0.35),
           outlineColor: (f) => color(f, 'stroke', color(f, 'fill')),
-          outlineWidth: (f) => num(f, 'stroke-width', 3), // the border thickness the admin chose (3 = like on the map)
+          outlineWidth: (f) => num(f, 'stroke-width', 1.5), // the border thickness the admin chose (1.5 = like on the map)
         },
       }),
       new TerraDrawLineStringMode({
