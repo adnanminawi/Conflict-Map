@@ -438,7 +438,7 @@ export default function MapEditor({ map, country: tabCountry, onEditingChange, o
                 type="range"
                 min={0}
                 max={1}
-                step={0.05}
+                step={0.01}
                 value={p['fill-opacity'] ?? 0.35}
                 onChange={(e) => updateSelected({ 'fill-opacity': Number(e.target.value) })}
               />
