@@ -6,10 +6,32 @@ import type { Hotspot } from '../types/seaFires.types';
 // ::float8 tells Postgres the type of $1 and $2 (they're used for a point and for numeric columns: it must be one type).
 const POINT = 'ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)';
 
-// True if no hot spot was ever saved (the very first run)
-export async function isEmpty(): Promise<boolean> {
-  const { rows } = await db.query('SELECT 1 FROM sea_hotspots LIMIT 1');
+// True if no hot spot was ever saved inside this box: that sea's first run (it learns, makes no events)
+export async function isEmptyIn(box: [number, number, number, number]): Promise<boolean> {
+  const [west, south, east, north] = box;
+  const { rows } = await db.query(
+    `SELECT 1 FROM sea_hotspots
+      WHERE lng BETWEEN $1 AND $3 AND lat BETWEEN $2 AND $4
+      LIMIT 1`,
+    [west, south, east, north],
+  );
   return rows.length === 0;
+}
+
+// Deletes the fires at sea the satellite check made (created_by is empty) that are older than `hours`.
+// Events an admin added are kept. The hot spots stay in sea_hotspots (their event_id becomes empty):
+// they still stop the same platform coming back as a "new" fire. Returns how many were deleted.
+export async function deleteOldEvents(hours: number): Promise<number> {
+  const { rowCount } = await db.query(
+    `DELETE FROM events e
+      USING event_types t
+      WHERE e.event_type_id = t.id
+        AND t.code = 'sea_fire'
+        AND e.created_by IS NULL
+        AND e.occurred_at < now() - make_interval(hours => $1)`,
+    [hours],
+  );
+  return rowCount ?? 0;
 }
 
 // True if the point is at sea: no country border within `km`.
