@@ -5,7 +5,7 @@
 //   3. at a place with no heat in the past days (else it's a gas platform, or a fire we already showed).
 import * as seaFiresRepository from '../repositories/seaFires.repository';
 import * as eventsRepository from '../repositories/events.repository';
-import { MIN_KM_FROM_LAND, NEAREST_COUNTRY_KM, SAME_PLACE_DAYS, SAME_PLACE_KM } from '../config/seaFires';
+import { EVENT_HOURS, MIN_KM_FROM_LAND, NEAREST_COUNTRY_KM, SAME_PLACE_DAYS, SAME_PLACE_KM } from '../config/seaFires';
 import type { Hotspot } from '../types/seaFires.types';
 
 // "VIIRS_NOAA20_NRT" → "NOAA-20", for the event's description
@@ -34,6 +34,7 @@ export async function saveHotspots(hotspots: Hotspot[], learnOnly: boolean): Pro
     if (learnOnly) continue;
 
     if (await seaFiresRepository.hadHeatBefore(id, h, SAME_PLACE_KM, SAME_PLACE_DAYS)) continue; // platform or same fire
+    if (Date.now() - h.detectedAt.getTime() > EVENT_HOURS * 3_600_000) continue; // too old: it would be deleted at once
 
     // The event goes under the closest country's tab (Iran, Oman, Yemen…). Both seas are never 200 km from land.
     const country = await seaFiresRepository.nearestCountry(h.lng, h.lat, NEAREST_COUNTRY_KM);

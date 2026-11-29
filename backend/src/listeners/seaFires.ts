@@ -1,7 +1,7 @@
-// Every 30 minutes: asks NASA FIRMS for the hot spots seen by satellite in our seas (Hormuz, Red Sea),
-// and adds the new fires at sea as events on the map. Started from server.ts.
+// Every 30 minutes: asks NASA FIRMS for the hot spots seen by satellite in our seas (config/seaFires.ts),
+// adds the new fires at sea as events on the map, and deletes the ones older than EVENT_HOURS. Started from server.ts.
 // Needs FIRMS_MAP_KEY in .env (free: https://firms.modaps.eosdis.nasa.gov/api/map_key/). Without it, it stays off.
-import { CHECK_EVERY_MINUTES, DAYS_TO_READ, FIRMS_SOURCES, FIRST_RUN_DAYS, SEA_AREAS } from '../config/seaFires';
+import { CHECK_EVERY_MINUTES, DAYS_TO_READ, EVENT_HOURS, FIRMS_SOURCES, FIRST_RUN_DAYS, SEA_AREAS } from '../config/seaFires';
 import * as seaFiresRepository from '../repositories/seaFires.repository';
 import * as seaFiresService from '../services/seaFires.service';
 import { readFirmsCsv } from '../utils/firmsCsv';
@@ -29,11 +29,12 @@ async function checkSeas(key: string) {
   if (running) return;
   running = true;
   try {
-    // The very first run only learns where the gas platforms are (5 days of heat), and makes no events
-    const learnOnly = await seaFiresRepository.isEmpty();
-    const days = learnOnly ? FIRST_RUN_DAYS : DAYS_TO_READ;
-
     for (const area of SEA_AREAS) {
+      // A sea's first run (no heat ever saved in its box) only learns where its gas platforms are
+      // (5 days of heat) and makes no events. Each sea learns on its own, so a newly added sea learns too.
+      const learnOnly = await seaFiresRepository.isEmptyIn(area.box);
+      const days = learnOnly ? FIRST_RUN_DAYS : DAYS_TO_READ;
+
       // All three satellites together, so the service can put them in time order
       const hotspots: Hotspot[] = [];
       for (const source of FIRMS_SOURCES) {
@@ -48,6 +49,10 @@ async function checkSeas(key: string) {
       else if (learnOnly) console.log(`Sea fires: learned ${area.name} (${hotspots.length} hot spots, no events on the first run)`);
       else if (made > 0) console.log(`Sea fires: ${made} new fire(s) at sea in ${area.name}`);
     }
+
+    // Fires at sea only stay on the map for EVENT_HOURS
+    const deleted = await seaFiresRepository.deleteOldEvents(EVENT_HOURS);
+    if (deleted > 0) console.log(`Sea fires: deleted ${deleted} event(s) older than ${EVENT_HOURS} hours`);
   } catch (err: any) {
     console.error('Sea fires: check failed:', err.message);
   } finally {
@@ -61,7 +66,7 @@ export function startSeaFires() {
     console.log('Sea fires: off (no FIRMS_MAP_KEY in .env)');
     return;
   }
-  console.log(`Sea fires: checking ${SEA_AREAS.map((a) => a.name).join(' and ')} every ${CHECK_EVERY_MINUTES} min`);
+  console.log(`Sea fires: checking ${SEA_AREAS.length} seas (${SEA_AREAS.map((a) => a.name).join(', ')}) every ${CHECK_EVERY_MINUTES} min`);
   checkSeas(key); // once now, so you don't wait 30 minutes after a restart
   setInterval(() => checkSeas(key), CHECK_EVERY_MINUTES * 60 * 1000);
 }
