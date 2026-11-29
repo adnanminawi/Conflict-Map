@@ -2457,3 +2457,25 @@ div.reach-weapon {
 .pill-muted.no-gap {
   margin-left: 0;
 }
+
+/* Bases tab: "Delete all bases in …" — a red-edged box that asks to type the country's name */
+.danger-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  border: 1px solid rgba(229, 72, 77, 0.4);
+  border-left: 3px solid #e5484d;
+  border-radius: 8px;
+  background: rgba(229, 72, 77, 0.08);
+}
+
+.danger-box p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.card .danger-box input {
+  max-width: 280px;
+}

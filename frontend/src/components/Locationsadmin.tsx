@@ -12,6 +12,7 @@ interface Props {
 
 const PAGE_SIZE = 50 // rows per page in a table
 const SYSTEM_TYPES = ['air_defence', 'radar'] // these bases are linked to a system of the Weapons tab (for their range)
+const DELETE_BATCH = 5000 // the backend deletes at most this many per request
 
 // One group of bases in a country: "Air defence", or inside it "Patriot · 160 km" / "No system"
 interface Group {
@@ -38,6 +39,9 @@ export default function LocationsAdmin({ onLoggedOut }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set()) // ticked rows, for "Delete selected"
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false) // the "Delete all bases in …" box is open
+  const [confirmText, setConfirmText] = useState('') // what the admin typed in it
 
   function handleError(err: unknown) {
     if (isUnauthorized(err)) onLoggedOut()
@@ -56,6 +60,8 @@ export default function LocationsAdmin({ onLoggedOut }: Props) {
   useEffect(() => {
     setSelected(new Set())
     setPages((old) => ({ ...old, search: 0 })) // a new search starts on page 1
+    setConfirmOpen(false) // the delete box belongs to one country
+    setConfirmText('')
   }, [country, search])
 
   const nameOf = (code: string) => countryNames[code] ?? code
@@ -76,6 +82,33 @@ export default function LocationsAdmin({ onLoggedOut }: Props) {
     } catch (err) {
       handleError(err)
     } finally {
+      setDeleting(false)
+    }
+  }
+
+  // "Delete all bases in Saudi Arabia": every base of the open country, in batches of DELETE_BATCH.
+  // Stops at the first error: the bases deleted before it stay deleted, the rest stay.
+  async function removeCountry(code: string) {
+    const ids = locations.filter((l) => l.country_code === code).map((l) => l.id)
+    setError('')
+    setMessage('')
+    setDeleting(true)
+    const gone = new Set<number>()
+    try {
+      for (let i = 0; i < ids.length; i += DELETE_BATCH) {
+        const batch = ids.slice(i, i + DELETE_BATCH)
+        await deleteLocations(batch)
+        batch.forEach((id) => gone.add(id))
+      }
+      setMessage(`Deleted all ${gone.size} bases in ${nameOf(code)}.`)
+      setCountry('') // nothing left to show in this country: back to the list
+    } catch (err) {
+      handleError(err)
+    } finally {
+      setLocations((list) => list.filter((l) => !gone.has(l.id)))
+      setSelected(new Set())
+      setConfirmOpen(false)
+      setConfirmText('')
       setDeleting(false)
     }
   }
@@ -273,10 +306,55 @@ export default function LocationsAdmin({ onLoggedOut }: Props) {
         </h2>
         <div className="list-controls">
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search a base in every country" />
+          {/* Inside a country: delete all its bases (opens a box that asks to type the country's name) */}
+          {country !== '' && term === '' && countryBases.length > 0 && !confirmOpen && (
+            <button className="btn btn-small btn-danger" onClick={() => setConfirmOpen(true)}>
+              Delete all ({countryBases.length})
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Typing the name makes sure a wrong click can't empty a country */}
+      {confirmOpen && country !== '' && (
+        <div className="danger-box">
+          <p>
+            <strong>
+              Delete all {countryBases.length} bases in {nameOf(country)}?
+            </strong>{' '}
+            They disappear from the map for everyone. This can't be undone.
+          </p>
+          <label>
+            {/* One span: a label is a column, so loose words and <strong> would each get their own line */}
+            <span>
+              Type <strong>{nameOf(country)}</strong> to confirm
+            </span>
+            <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoFocus />
+          </label>
+          <div className="bulk-actions">
+            <button
+              className="btn btn-small btn-ghost"
+              disabled={deleting}
+              onClick={() => {
+                setConfirmOpen(false)
+                setConfirmText('')
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              className="btn btn-small btn-danger"
+              disabled={deleting || confirmText.trim().toLowerCase() !== nameOf(country).toLowerCase()}
+              onClick={() => removeCountry(country)}
+            >
+              {deleting ? 'Deleting…' : `Delete all ${countryBases.length} bases`}
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && <p className="error">{error}</p>}
+      {message && <p className="success">{message}</p>}
 
       {/* Ticked rows: one bar to delete them all */}
       {selected.size > 0 && (
