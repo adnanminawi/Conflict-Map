@@ -6,7 +6,7 @@ import multer from 'multer';
 
 export const app = express();
 
-app.use(cors({ origin: process.env.CORS_ORIGIN }));
+app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()) }));
 app.use('/api/layers', express.json({ limit: '5mb' }));
 app.use(express.json());
 
