@@ -121,7 +121,7 @@ function cleanProperties(p: Record<string, unknown>, geometry: Geometry) {
     name: cleanText(p.name)?.slice(0, 200) ?? null,
     description: cleanText(p.description)?.slice(0, 2000) ?? null,
     stroke: readColor(p.stroke),
-    'stroke-width': readNumber(p['stroke-width'], 0.5, 20),
+    'stroke-width': readNumber(p['stroke-width'], isLine ? 0.5 : 0, 20), // areas may have no border (0); lines need at least 0.5
     'stroke-opacity': readNumber(p['stroke-opacity'], 0, 1),
     fill: readColor(p.fill),
     'fill-opacity': readNumber(p['fill-opacity'], 0, 1),
