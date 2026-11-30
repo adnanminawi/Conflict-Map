@@ -421,7 +421,7 @@ export default function MapEditor({ map, country: tabCountry, onEditingChange, o
               {p.mode === 'polygon' ? 'Border thickness' : 'Line thickness'}: {p['stroke-width'] ?? (p.mode === 'polygon' ? 1.5 : 3)}
               <input
                 type="range"
-                min={0.5}
+                min={p.mode === 'polygon' ? 0 : 0.5}
                 max={10}
                 step={0.5}
                 value={p['stroke-width'] ?? (p.mode === 'polygon' ? 1.5 : 3)}

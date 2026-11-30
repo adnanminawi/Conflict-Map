@@ -2479,3 +2479,173 @@ div.reach-weapon {
 .card .danger-box input {
   max-width: 280px;
 }
+/* ---------- About, Contact and Privacy pages ---------- */
+/* Links under the side panel: About · Contact · Privacy · عربي */
+.side-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: auto; /* at the bottom of the panel when it is short */
+  padding: 12px 20px 14px;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.side-foot a {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.side-foot a:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
+
+/* The pages themselves: white, with the same red top line as the side panel */
+.info-page {
+  min-height: 100%;
+  color: var(--ink);
+  background: #ffffff;
+  border-top: 4px solid var(--red);
+}
+
+.info-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 20px 0;
+}
+
+.info-brand {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.info-back,
+.info-lang {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* The language link sits at the other end of the bar */
+.info-lang {
+  margin-inline-start: auto;
+  padding: 4px 12px;
+  text-decoration: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+
+.info-lang:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+/* About / Contact / Privacy: the open page is red and underlined */
+.info-nav {
+  display: flex;
+  gap: 4px;
+  max-width: 720px;
+  margin: 12px auto 0;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.info-nav a {
+  padding: 10px 8px;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.info-nav a:hover {
+  color: var(--ink);
+}
+
+.info-nav a.active {
+  font-weight: 700;
+  color: var(--red);
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+
+.info-body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 20px 48px;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.info-body h1 {
+  margin: 24px 0 8px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.info-body h2 {
+  margin: 28px 0 6px;
+  font-size: 19px;
+}
+
+.info-body p {
+  margin: 0 0 12px;
+  max-width: 65ch;
+}
+
+.info-body ul {
+  margin: 0 0 12px;
+  padding-inline-start: 22px;
+}
+
+.info-body li {
+  margin-bottom: 6px;
+}
+
+.info-body a {
+  color: var(--red);
+}
+
+.info-updated {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+/* Contact page: the email, big and easy to tap */
+.info-email {
+  display: inline-block;
+  margin: 8px 0 16px;
+  padding: 12px 18px;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--red-soft);
+  border: 1px solid #f3b5bf;
+  border-inline-start: 3px solid var(--red);
+  border-radius: 4px;
+}
+
+.info-email:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  /* On phones the side panel is a bar at the top: keep the links small, on one line */
+  .side-foot {
+    padding: 4px 12px 6px;
+    font-size: 11px;
+    border-top: none;
+  }
+
+  .info-head {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .info-body h1 {
+    font-size: 25px;
+  }
+}
