@@ -2,14 +2,44 @@ import * as layersRepository from '../repositories/layers.repository';
 import * as sidesRepository from '../repositories/sides.repository';
 import type { ImportLayerInput, SaveLayerInput, SaveLayerResult } from '../types/layers.types';
 import { AppError } from '../utils/AppError';
+import { createHash } from 'node:crypto';
 import { db } from '../config/db';
 import { readKmlShapes } from '../utils/kml';
 import { fileIcons } from './fileIcons.service';
 import { cleanShapes, type CleanShapes } from '../utils/shapes';
 
-// Public map: without the hidden layers
-export async function getLatestLayers() {
-  return layersRepository.findLatest();
+// ---------- The public map's layers, kept in memory ----------
+// Every visitor gets the same layers, so they are read from the database ONCE and kept here as JSON text,
+// with its ETag (a fingerprint of the text: the browser sends it back to ask "did it change?").
+// clearLayersCache() empties it whenever an admin changes a layer, so the next visitor gets the new version.
+// We keep the Promise (not the result): if 50 visitors arrive at once, they all wait for the same one read.
+interface LayersCache {
+  json: string;
+  etag: string;
+}
+let cache: Promise<LayersCache> | null = null;
+
+async function buildCache(): Promise<LayersCache> {
+  const json = JSON.stringify(await layersRepository.findLatest()); // public map: without the hidden layers
+  const etag = `"${createHash('sha1').update(json).digest('base64')}"`;
+  return { json, etag };
+}
+
+export function getLatestLayersCached(): Promise<LayersCache> {
+  if (cache === null) {
+    const building = buildCache();
+    cache = building;
+    // A failed read is not kept: the next visitor tries the database again
+    building.catch(() => {
+      if (cache === building) cache = null;
+    });
+  }
+  return cache;
+}
+
+// Called after every change to a layer (save, import, delete, hide / show)
+export function clearLayersCache() {
+  cache = null;
 }
 
 // The admin's map editor: every layer, hidden ones too (to list them, show them again, or edit them)
@@ -79,16 +109,19 @@ async function saveVersion(
     id = await layersRepository.insert(name, sideId, snapshotDate, geojson, adminId);
   }
 
+  clearLayersCache(); // the public map must show the new version
   return { id, replaced, areas: shapes.areas, lines: shapes.lines, icons: shapes.icons };
 }
 
 export async function deleteLayerVersion(id: number) {
   const deleted = await layersRepository.deleteById(id);
   if (deleted === 0) throw AppError.notFound('Layer version not found');
+  clearLayersCache(); // an older version (or nothing) shows now
 }
 
 // Admin: hide a layer from the public map, or show it again (all its versions, by name)
 export async function setLayerHidden(name: string, hidden: boolean) {
   if (!(await layersRepository.nameExists(name))) throw AppError.notFound('Layer not found');
   await layersRepository.setHidden(name, hidden);
+  clearLayersCache(); // the layer appears on / disappears from the public map
 }
