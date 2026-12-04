@@ -106,7 +106,7 @@ const TEXT: Record<Lang, LangText> = {
       },
       privacy: {
         title: 'Privacy policy',
-        updated: 'Last updated: 29 November 2026',
+        updated: 'Last updated: 4 December 2026',
         sections: [
           {
             heading: 'Who we are',
@@ -130,6 +130,16 @@ const TEXT: Record<Lang, LangText> = {
                 Learn <Out href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</Out>.
               </>,
               'Visitors from the European Economic Area, the United Kingdom and Switzerland are asked for their consent before personalised ads are shown.',
+            ],
+          },
+          {
+            heading: 'Visitor statistics',
+            text: [
+              <>
+                We use Google Analytics to count visits and see which pages are used, such as the visitor’s country and device type. It
+                uses cookies for this. You can block it with the{' '}
+                <Out href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out add-on</Out>.
+              </>,
             ],
           },
           {
@@ -209,7 +219,7 @@ const TEXT: Record<Lang, LangText> = {
       },
       privacy: {
         title: 'سياسة الخصوصية',
-        updated: 'آخر تحديث: 29 تشرين الثاني 2026',
+        updated: 'آخر تحديث: 4 كانون الأول 2026',
         sections: [
           {
             heading: 'من نحن',
@@ -233,6 +243,15 @@ const TEXT: Record<Lang, LangText> = {
                 تعرّف على <Out href="https://policies.google.com/technologies/partner-sites">كيفية استخدام Google للمعلومات من المواقع التي تستخدم خدماتها</Out>.
               </>,
               'يُطلب من الزوار في المنطقة الاقتصادية الأوروبية والمملكة المتحدة وسويسرا الموافقة قبل عرض الإعلانات المخصّصة.',
+            ],
+          },
+          {
+            heading: 'إحصاءات الزوار',
+            text: [
+              <>
+                نستخدم Google Analytics لإحصاء الزيارات ومعرفة الصفحات المستخدمة، مثل بلد الزائر ونوع جهازه. ويستخدم ملفات تعريف الارتباط لهذا
+                الغرض. يمكنك منعه عبر <Out href="https://tools.google.com/dlpage/gaoptout">إضافة إيقاف Google Analytics</Out>.
+              </>,
             ],
           },
           {
