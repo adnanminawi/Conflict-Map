@@ -25,6 +25,7 @@ import { cleanShapes, cleanText } from '../utils/shapes';
 import { makeSystemFinder } from '../utils/systemMatch';
 import { checkCountry } from './countries.service';
 import { fileIcons } from './fileIcons.service';
+import { clearLayersCache } from './layers.service';
 
 const DUPLICATE_METERS = 50; // same type closer than this = the same base / strike
 const DEFAULT_BASE_TYPE = 'military_base';
@@ -374,6 +375,7 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
     }
 
     await client.query('COMMIT');
+    if (result.layers.length > 0) clearLayersCache(); // new frontline versions: the public map must show them
     return result;
   } catch (err) {
     await client.query('ROLLBACK'); // nothing half-imported stays in the database

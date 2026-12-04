@@ -4,10 +4,14 @@ import { AppError } from '../utils/AppError';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-// GET /api/layers — the newest version of every layer (public map)
+// GET /api/layers — the newest version of every layer (public map), from the memory cache.
+// "no-cache" = the browser keeps a copy but asks first; it sends back the ETag, and if nothing changed
+// Express answers 304 "not modified" with no data, so a returning visitor downloads almost nothing.
 export async function getLayers(_req: Request, res: Response, next: NextFunction) {
   try {
-    res.json(await layersService.getLatestLayers());
+    const { json, etag } = await layersService.getLatestLayersCached();
+    res.set({ 'Cache-Control': 'no-cache', ETag: etag });
+    res.type('json').send(json); // Express itself compares the ETag and sends 304 when it matches
   } catch (err) {
     next(err);
   }
