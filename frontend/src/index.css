@@ -2649,3 +2649,869 @@ div.reach-weapon {
     font-size: 25px;
   }
 }
+/* ---------- Articles tab (admin) ---------- */
+
+/* A field that takes the free space in a .row (the title next to the language) */
+.row .grow {
+  flex: 2;
+}
+
+/* A field that isn't a <label> (the cover picture, the text editor) */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* "(optional, max 2 MB)" after a field's name */
+.field-note {
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* "Published" next to the form's title */
+.pill-ok {
+  padding: 2px 10px;
+  font-size: 12px;
+  color: var(--success);
+  background: rgba(63, 178, 127, 0.15);
+  border-radius: 999px;
+}
+
+/* Save draft / Publish at the bottom of the form */
+.form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.cover-preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.cover-preview img {
+  max-width: 280px;
+  max-height: 160px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* The text editor: a toolbar on top, the page to write on below */
+.rte {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+}
+
+.rte:focus-within {
+  border-color: var(--accent);
+}
+
+.rte-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; /* stays visible while scrolling a long article */
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  border-radius: 8px 8px 0 0;
+}
+
+.rte-btn {
+  min-width: 32px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.rte-btn:hover:not(:disabled) {
+  border-color: var(--border);
+}
+
+.rte-btn.active {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.rte-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.rte-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.rte-body .ProseMirror {
+  min-height: 320px;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text);
+  outline: none;
+}
+
+.rte-body .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+.rte-body .ProseMirror h2 {
+  margin: 20px 0 8px;
+  font-size: 22px;
+}
+
+.rte-body .ProseMirror h3 {
+  margin: 16px 0 6px;
+  font-size: 18px;
+}
+
+.rte-body .ProseMirror p {
+  margin: 0 0 12px;
+}
+
+.rte-body .ProseMirror ul,
+.rte-body .ProseMirror ol {
+  margin: 0 0 12px;
+  padding-inline-start: 24px;
+}
+
+.rte-body .ProseMirror blockquote {
+  margin: 0 0 12px;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--muted);
+  color: var(--muted);
+}
+
+.rte-body .ProseMirror a {
+  color: #7fb2ff;
+}
+
+.rte-body .ProseMirror img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 12px;
+  border-radius: 6px;
+}
+
+/* The picture the admin clicked: outlined, so Delete / Backspace clearly removes it */
+.rte-body .ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid var(--accent);
+}
+
+/* Fixed column widths in the article list */
+.article-table th:nth-child(2),
+.article-table th:nth-child(3) {
+  width: 120px;
+}
+
+.article-table .col-actions {
+  width: 150px;
+}
+
+@media (max-width: 600px) {
+  .row {
+    flex-wrap: wrap;
+  }
+}
+/* ---------- Articles (visitors) ---------- */
+
+/* Side panel: one card per article (it uses the news list's lines and hover) */
+.article-card {
+  gap: 4px;
+}
+
+.article-card-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.article-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.news-item:hover .article-card-title {
+  color: var(--red);
+}
+
+/* The summary: at most 3 lines, then "…" */
+.article-card-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* "More articles" under the list */
+.side-more {
+  margin: 10px 20px 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.side-more:hover {
+  border-color: var(--red);
+}
+
+.side-more:focus-visible,
+.article-map-btn:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* The article page (inside .info-page / .info-body, the look of the About pages) */
+.article-page .article-cover {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  margin-top: 24px;
+  border-radius: 4px;
+}
+
+.article-page h1 {
+  margin-bottom: 6px;
+}
+
+/* The summary under the title: a little bigger than the text */
+.article-summary {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.article-body {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.article-body p {
+  max-width: none;
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 0 0 12px;
+  padding-inline-start: 24px;
+}
+
+.article-body blockquote {
+  margin: 0 0 14px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--red);
+  color: var(--ink-2);
+}
+
+.article-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 16px;
+  border-radius: 4px;
+}
+
+.article-body hr {
+  margin: 24px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+/* "See on map" at the end of the article. ".info-body a" makes links red: this one is a red button with white text */
+.info-body a.article-map-btn {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+  background: var(--red);
+  border-radius: 4px;
+}
+
+.info-body a.article-map-btn:hover {
+  background: var(--red-dark);
+}
+/* ---------- Articles (visitors) ---------- */
+
+/* Side panel: one card per article (it uses the news list's lines and hover) */
+.article-card {
+  gap: 4px;
+}
+
+.article-card-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.article-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.news-item:hover .article-card-title {
+  color: var(--red);
+}
+
+/* The summary: at most 3 lines, then "…" */
+.article-card-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* "More articles" under the list */
+.side-more {
+  margin: 10px 20px 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.side-more:hover {
+  border-color: var(--red);
+}
+
+.side-more:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* The article page (inside .info-page / .info-body, the look of the About pages) */
+.article-page .article-cover {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  margin-top: 24px;
+  border-radius: 4px;
+}
+
+.article-page h1 {
+  margin-bottom: 6px;
+}
+
+/* The summary under the title: a little bigger than the text */
+.article-summary {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.article-body {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.article-body p {
+  max-width: none;
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 0 0 12px;
+  padding-inline-start: 24px;
+}
+
+.article-body blockquote {
+  margin: 0 0 14px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--red);
+  color: var(--ink-2);
+}
+
+.article-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 16px;
+  border-radius: 4px;
+}
+
+.article-body hr {
+  margin: 24px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+/* ---------- Articles (visitors) ---------- */
+
+/* Side panel: one card per article (it uses the news list's lines and hover) */
+.article-card {
+  gap: 4px;
+}
+
+.article-card-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.article-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.news-item:hover .article-card-title {
+  color: var(--red);
+}
+
+/* The summary: at most 3 lines, then "…" */
+.article-card-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* "More articles" under the list */
+.side-more {
+  margin: 10px 20px 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.side-more:hover {
+  border-color: var(--red);
+}
+
+.side-more:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* ---------- The article page ---------- */
+/* Built like a news report: the red line on top (as on the map), one calm column, the text first.
+   No shadows, no boxes around things: lines separate the parts. */
+
+.article-view {
+  --article-width: 680px;
+}
+
+/* The top bar: a thin line under it, like a newspaper's masthead.
+   Its width is the text column's (680px, or the screen minus 20px each side), so the line ends where the text ends. */
+.article-bar {
+  width: min(var(--article-width), 100% - 40px);
+  max-width: none;
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.article-main {
+  max-width: var(--article-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.article-head {
+  padding-top: 36px;
+}
+
+/* The country above the title: red, a link to its articles */
+.article-country {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--red);
+  text-decoration: none;
+}
+
+.article-country:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article-title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: balance; /* no single word alone on the last line */
+}
+
+/* The summary under the title (a "standfirst" in newspapers) */
+.article-standfirst {
+  margin: 16px 0 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.article-dateline {
+  margin: 18px 0 0;
+  padding-bottom: 22px;
+  font-size: 14px;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.article-cover {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  margin-top: 28px;
+}
+
+/* The text */
+.article-body {
+  margin-top: 28px;
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.article-body > :first-child {
+  margin-top: 0;
+}
+
+.article-body p {
+  margin: 0 0 1.1em;
+}
+
+/* A heading starts a new part: a thin line above it */
+.article-body h2 {
+  margin: 44px 0 12px;
+  padding-top: 20px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  border-top: 1px solid var(--line);
+}
+
+.article-body h3 {
+  margin: 30px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 0 0 1.1em;
+  padding-inline-start: 1.3em;
+}
+
+.article-body li {
+  margin-bottom: 0.4em;
+}
+
+.article-body li p {
+  margin: 0;
+}
+
+/* A quote stands out: bigger text with the red bar, like a pull quote */
+.article-body blockquote {
+  margin: 34px 0;
+  padding-inline-start: 20px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.5;
+  border-inline-start: 4px solid var(--red);
+}
+
+.article-body blockquote p {
+  margin: 0;
+}
+
+.article-body img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 30px 0;
+}
+
+.article-body a {
+  color: var(--red);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.article-body hr {
+  margin: 40px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+/* Share: plain links under the text */
+.article-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.article-share-label {
+  margin-inline-end: 6px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.article-share a,
+.article-share button {
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.article-share a:hover,
+.article-share button:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+/* "More about Yemen": a heavier line marks the end of the article */
+.article-more {
+  margin-top: 56px;
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+}
+
+.article-more h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--red);
+}
+
+.article-more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-more li + li {
+  border-top: 1px solid var(--line);
+}
+
+.article-more a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  text-decoration: none;
+}
+
+.article-more-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.article-more a:hover .article-more-title {
+  color: var(--red);
+}
+
+.article-more-date {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.article-missing {
+  margin-top: 40px;
+  font-size: 17px;
+}
+
+.article-missing a {
+  color: var(--red);
+}
+
+.article-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  width: min(var(--article-width), 100% - 40px);
+  margin: 56px auto 0;
+  padding: 20px 0 40px;
+  border-top: 1px solid var(--line);
+}
+
+.article-foot a {
+  font-size: 14px;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.article-foot a:hover {
+  color: var(--red);
+}
+
+.article-country:focus-visible,
+.article-share a:focus-visible,
+.article-share button:focus-visible,
+.article-more a:focus-visible,
+.article-foot a:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* Arabic: a little bigger, with more space between lines, and no letter tightening (it breaks joined letters) */
+.article-ar .article-title {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.article-ar .article-standfirst {
+  font-size: 21px;
+  line-height: 1.7;
+}
+
+.article-ar .article-body {
+  font-size: 19px;
+  line-height: 1.9;
+}
+
+.article-ar .article-body blockquote {
+  font-size: 23px;
+  line-height: 1.7;
+}
+
+/* Phones: smaller title, and the pictures go from edge to edge */
+@media (max-width: 600px) {
+  .article-head {
+    padding-top: 24px;
+  }
+
+  .article-title {
+    font-size: 29px;
+    line-height: 1.2;
+  }
+
+  .article-standfirst {
+    font-size: 18px;
+  }
+
+  .article-body {
+    font-size: 17px;
+  }
+
+  .article-ar .article-body {
+    font-size: 18px;
+  }
+
+  .article-cover,
+  .article-body img {
+    width: calc(100% + 40px);
+    max-width: none;
+    margin-inline: -20px;
+  }
+}
+/* "Back to the map": a button at the other end of the top bar, with the map icon */
+.article-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  padding: 7px 14px 7px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+
+.article-ar .article-back {
+  padding: 7px 12px 7px 14px; /* the icon is on the right in Arabic */
+}
+
+.article-back svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.article-back:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.article-back:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}

@@ -11,6 +11,7 @@ import { countriesRoutes } from './countries.routes';
 import { newsRoutes } from './news.routes';
 import { mapImportRoutes } from './mapImport.routes';
 import { iconsRoutes } from './icons.routes';
+import { articlesRoutes } from './articles.routes';
 
 export const routes = Router();
 
@@ -34,3 +35,4 @@ routes.use('/countries', countriesRoutes);
 routes.use('/news', newsRoutes);
 routes.use('/map-import', mapImportRoutes);
 routes.use('/icons', iconsRoutes);
+routes.use('/articles', articlesRoutes);

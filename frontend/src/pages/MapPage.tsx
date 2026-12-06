@@ -40,6 +40,7 @@ import WeaponsPanel from '../components/WeaponsPanel'
 import DefencePanel from '../components/Defencepanel'
 import { computeCoverage, coverageBounds, defenceColor as shadeOf, DEFENCE_TYPES, setupDefenceLayers, showCoverages, startRadarSweep } from '../map/Defencelayer'
 import NewsPanel from '../components/Newspanel'
+import ArticlesPanel from '../components/ArticlesPanel'
 import type { AlertsResponse, MapEvent, MapLayer, MapLocation, Weapon } from '../types'
 
 // The editor is only downloaded when an admin is logged in. Visitors never load it.
@@ -48,6 +49,21 @@ const MapItemEditor = lazy(() => import('../components/MapItemEditor'))
 maplibregl.setWorkerUrl(workerUrl)
 const EVENTS_REFRESH_MS = 60_000
 const ALERTS_REFRESH_MS = 10_000 // siren alerts change fast
+
+// What the address asks for when the map opens (links from the admin and from articles):
+//   /?focus=51.39,35.69 → start zoomed on that place (lng,lat): the Bases admin's "Show on map"
+//   /?country=IR        → start on that country (an article's "Back to the map")
+//   /?tab=articles  or  /articles → open the Articles page of the side panel
+const START = (() => {
+  const params = new URLSearchParams(window.location.search)
+  const focus = params.get('focus')?.split(',').map(Number)
+  const country = params.get('country')?.toUpperCase() ?? ''
+  return {
+    focus: focus?.length === 2 && focus.every(Number.isFinite) ? (focus as [number, number]) : null,
+    country: /^[A-Z]{2}$/.test(country) ? country : null,
+    articles: params.get('tab') === 'articles' || window.location.pathname === '/articles',
+  }
+})()
 
 export default function MapPage() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -62,7 +78,7 @@ export default function MapPage() {
   const [status, setStatus] = useState<string | null>('Loading events…')
 
   // What the visitor chose (reset on every visit)
-  const [country, setCountry] = useState(ALL)
+  const [country, setCountry] = useState(START.country ?? ALL)
   const [visible, setVisible] = useState<Visible>(ALL_VISIBLE)
   // News: loaded once here, shown short on the Map page and in full on the News page.
   // Only the selected country's news ("All countries" → all of it).
@@ -92,7 +108,7 @@ export default function MapPage() {
 
   // The page open in the side panel: Map, Events, News or Weapon reach
   // ("Weapon reach" shows the weapons and air defence boxes; leaving it clears what they drew)
-  const [view, setView] = useState<View>('map')
+  const [view, setView] = useState<View>(START.articles ? 'articles' : 'map')
 
   const [newsSeenAt, setNewsSeenAt] = useState(() => Date.now()) // "new" = arrived after this time
   const [defenceId, setDefenceId] = useState<number | null>(null) // the air defence system whose coverage is shown
@@ -119,13 +135,11 @@ export default function MapPage() {
       return
     }
     // "Show on map" in the Bases admin opens /?focus=lng,lat: start zoomed on that base
-    const focus = new URLSearchParams(window.location.search).get('focus')?.split(',').map(Number)
-    const hasFocus = focus?.length === 2 && focus.every(Number.isFinite)
     const map = new maplibregl.Map({
       container: containerRef.current!,
       style: MAP_STYLE,
-      center: hasFocus ? (focus as [number, number]) : START_CENTER,
-      zoom: hasFocus ? 13 : START_ZOOM,
+      center: START.focus ?? START_CENTER,
+      zoom: START.focus ? 13 : START_ZOOM,
     })
     map.addControl(new maplibregl.NavigationControl(), 'top-right')
     // Under the zoom buttons. Starting to measure cancels placing a weapon (both use map clicks).
@@ -232,7 +246,7 @@ export default function MapPage() {
   useEffect(() => {
     if (!map || !reachOn || country === ALL) return
     const kms = attackWeapons.filter((w) => w.country_code === country).map((w) => w.range_km)
-    let stop = () => {}
+    let stop = () => { }
     let cancelled = false
 
     setReachLoading(true)
@@ -425,10 +439,29 @@ export default function MapPage() {
       return
     }
     const box = countryBox(code, locations, events, layers)
-    // Leave room for the zoom buttons (right) and the editor for admins. Phones: small margins.
-    const padding = window.innerWidth > 600 ? { top: 40, bottom: 40, left: 40, right: rightRoom() } : 40
-    if (box) map.fitBounds(box, { padding, maxZoom: 9 })
+    if (box) map.fitBounds(box, { padding: countryPadding(), maxZoom: 9 })
   }
+
+  // Around a country's zoom: room for the zoom buttons (right) and the editor for admins. Phones: small margins.
+  function countryPadding() {
+    return window.innerWidth > 600 ? { top: 40, bottom: 40, left: 40, right: rightRoom() } : 40
+  }
+
+  // /?country=IR (an article's "Back to the map"): zoom to that country once its data has arrived.
+  // Only once, and not when the link also has an exact place (/?focus=…): then the place wins.
+  const startZoomDone = useRef(false)
+  useEffect(() => {
+    if (startZoomDone.current || !map || !START.country || START.focus) return
+    const box = countryBox(START.country, locations, events, layers)
+    if (!box) return // its data isn't loaded yet: try again when it is
+    startZoomDone.current = true
+    map.fitBounds(box, { padding: countryPadding(), maxZoom: 9 })
+  }, [map, locations, events, layers])
+  useEffect(() => {
+    if (window.location.search || window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/')
+    }
+  }, [])
 
   // Leave "Weapon reach": clear everything it drew
   function closeTestMode() {
@@ -464,6 +497,9 @@ export default function MapPage() {
   }
 
   const countries = findCountries(locations, events, layers)
+  // A country from a link (an article about a country with nothing on the map yet) must be in the picker too,
+  // or the picker would show "All countries" while the map is filtered on it
+  if (country !== ALL && !countries.includes(country)) countries.push(country)
 
   // The map key's "On the map" list: how many of each type the selected country has (a type with 0 gets no row)
   const typeCounts: Partial<Record<Category, number>> = {}
@@ -488,7 +524,7 @@ export default function MapPage() {
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
   const typeIcons: Partial<Record<Category, number>> = {} // only the types whose most-used picture is an icon of their own
-   if (country !== ALL) for (const [type, counts] of Object.entries(iconCounts)) {
+  if (country !== ALL) for (const [type, counts] of Object.entries(iconCounts)) {
     const [topId] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
     if (topId > 0) typeIcons[type as Category] = topId
   }
@@ -539,6 +575,9 @@ export default function MapPage() {
     page = (
       <NewsPanel title={newsTitle} emptyText={newsEmpty} news={news} error={newsError} loaded={newsLoaded} lang={newsLang} onLang={setNewsLang} />
     )
+  } else if (view === 'articles') {
+    // key: a new country or language gives a fresh list, starting from the newest
+    page = <ArticlesPanel key={`${country}|${newsLang}`} country={country} lang={newsLang} onLang={setNewsLang} />
   } else {
     page = (
       <>

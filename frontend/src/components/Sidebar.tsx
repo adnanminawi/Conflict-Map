@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ALL, countryName } from '../map/filters'
 
-export type View = 'map' | 'events' | 'news' | 'reach'
+export type View = 'map' | 'events' | 'news' | 'reach' | 'articles'
 
 interface Props {
   view: View
@@ -41,18 +41,33 @@ const ICONS: Record<View, ReactNode> = {
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
     </>
   ),
+  articles: (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+      <path d="M9 11h7M9 15h7M9 19h4" />
+    </>
+  ),
 }
 
-const LABELS: Record<View, string> = { map: 'Map', events: 'Events', news: 'News', reach: 'Weapon reach' }
+const LABELS: Record<View, string> = { map: 'Map', events: 'Events', news: 'News', reach: 'Weapon reach', articles: 'Articles' }
 
 // The white panel on the left: the menu, the country, then the chosen page (news, events, weapons…)
 export default function Sidebar({ view, onView, newCount, countries, country, onSelectCountry, children }: Props) {
+  // On phones the menu is one row that scrolls sideways: keep the open page's button in sight
+  // (a link like /?tab=articles opens the last one, which is off screen)
+  const activeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [view])
+
   return (
     <aside className={`sidebar view-${view}`}>
       <nav className="side-nav" aria-label="Sections">
         {(Object.keys(LABELS) as View[]).map((v) => (
           <button
             key={v}
+            ref={v === view ? activeRef : undefined}
             type="button"
             className={v === view ? 'side-nav-item active' : 'side-nav-item'}
             aria-current={v === view ? 'page' : undefined}

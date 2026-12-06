@@ -7,8 +7,9 @@ import LayerImport from '../components/LayerImport'
 import WeaponsAdmin from '../components/WeaponsAdmin'
 import NewsAdmin from '../components/Newsadmin'
 import MapImport from '../components/MapImport'
+import ArticlesAdmin from '../components/ArticlesAdmin'
 
-type Tab = 'list' | 'bases' | 'frontlines' | 'import' | 'weapons' | 'news'
+type Tab = 'list' | 'bases' | 'frontlines' | 'import' | 'weapons' | 'news' | 'articles'
 
 // The admin page: shows the login form, or the admin tools once logged in.
 export default function AdminPage() {
@@ -64,6 +65,9 @@ export default function AdminPage() {
           <button className={tab === 'news' ? 'tab active' : 'tab'} onClick={() => setTab('news')}>
             News
           </button>
+          <button className={tab === 'articles' ? 'tab active' : 'tab'} onClick={() => setTab('articles')}>
+            Articles
+          </button>
         </nav>
 
         <div className="topbar-links">
@@ -81,6 +85,7 @@ export default function AdminPage() {
         {tab === 'import' && <MapImport onLoggedOut={handleLogout} />}
         {tab === 'weapons' && <WeaponsAdmin onLoggedOut={handleLogout} />}
         {tab === 'news' && <NewsAdmin onLoggedOut={handleLogout} />}
+        {tab === 'articles' && <ArticlesAdmin onLoggedOut={handleLogout} />}
       </main>
     </div>
   )
