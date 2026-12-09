@@ -33,7 +33,13 @@ export function setBaseClickHandler(handler: typeof baseClickHandler) {
 }
 
 // Clickable layers. shapesLayer.ts and alertsLayer.ts skip clicks on these, so a click on a base doesn't also open a frontline's popup.
-const LOCATION_LAYERS = ['locations-clusters', 'locations-icons']
+const LOCATION_LAYERS = ['locations-clusters', 'locations-dots', 'locations-icons']
+
+// Zoomed out, a base is a small coloured dot (thousands of icons on top of each other look like a mess).
+// From this zoom on, the dot becomes its icon.
+const ICONS_FROM_ZOOM = 7
+
+
 
 export async function setupLocationLayers(map: maplibregl.Map) {
   // 1. The 3 icons (128 px pictures, shown smaller by icon-size below)
@@ -78,12 +84,37 @@ export async function setupLocationLayers(map: maplibregl.Map) {
     paint: { 'text-color': '#ffffff' },
   })
 
-  // 5. Single bases: their icon. Small when zoomed out (8 px at zoom 3), full size zoomed in (35 px at zoom 12).
+  // 5a. Single bases zoomed out: a small dot in the colour of their type, with a thin white edge
+  map.addLayer({
+    id: 'locations-dots',
+    type: 'circle',
+    source: 'locations',
+    filter: ['!', ['has', 'point_count']],
+    maxzoom: ICONS_FROM_ZOOM,
+    paint: {
+      // Each type gets the main colour of its icon, so a dot and its icon match
+      'circle-color': [
+        'match', ['get', 'type'],
+        'airport', '#1060c0',
+        'naval_base', '#008088',
+        'air_defence', '#a81050',
+        'radar', '#405860',
+        'missile_base', '#d84010',
+        '#287830', // military_base (and anything else)
+      ],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 2.5, 6, 3.5, 8, 4.5],
+      'circle-stroke-color': '#ffffff',
+      'circle-stroke-width': 1,
+    },
+  })
+
+  // 5b. Single bases zoomed in: their icon (from zoom 8 on)
   map.addLayer({
     id: 'locations-icons',
     type: 'symbol',
     source: 'locations',
     filter: ['!', ['has', 'point_count']],
+    minzoom: ICONS_FROM_ZOOM,
     layout: {
       // A base with its own icon from a KMZ → that picture (fileIcons.ts). Otherwise the icon of its type.
       'icon-image': [
@@ -92,7 +123,7 @@ export async function setupLocationLayers(map: maplibregl.Map) {
         ['concat', 'file-icon-128-', ['to-string', ['get', 'icon_id']]],
         ['concat', 'loc-', ['get', 'type']],
       ],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 3, 0.06, 5, 0.1, 7, 0.16, 9, 0.22, 12, 0.27],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.13, 7, 0.16, 9, 0.22, 12, 0.27],
       'icon-allow-overlap': true, // show every base, even when they overlap
     },
   })
@@ -112,8 +143,8 @@ export async function setupLocationLayers(map: maplibregl.Map) {
     map.easeTo({ center: (cluster.geometry as GeoJSON.Point).coordinates as [number, number], zoom })
   })
 
-  // 7. Click a base → its popup
-  map.on('click', 'locations-icons', (e) => {
+  // 7. Click a base (dot or icon) → its popup
+  const onBaseClick = (e: maplibregl.MapLayerMouseEvent) => {
     if (onEvent(e.point)) return
     const base = e.features?.[0]
     if (!base) return
@@ -127,7 +158,9 @@ export async function setupLocationLayers(map: maplibregl.Map) {
       .setDOMContent(buildPopup(p.name, p.type_name, [p.system || null, p.country_code, p.description]))
       .addTo(map)
     baseClickHandler?.(p.id, popup)
-  })
+  }
+  map.on('click', 'locations-dots', onBaseClick)
+  map.on('click', 'locations-icons', onBaseClick)
 
   // 8. Hand cursor over clusters and bases
   for (const id of LOCATION_LAYERS) {

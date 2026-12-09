@@ -34,14 +34,21 @@ export async function deleteOldEvents(hours: number): Promise<number> {
   return rowCount ?? 0;
 }
 
-// True if the point is at sea: no country border within `km`.
+// True if the point is at sea: no land within `km`.
+// land_areas = the real coastline and islands (scripts/importLand.ts). country_borders is checked too, as a backup.
 // ::geography = measure in meters on the Earth (geometry would measure in degrees).
+// geom && ST_Expand(point, $4) = only the land pieces in a small box around the point: the map index finds them fast,
+// so the slow meter check runs on a few pieces only. $4 = km / 20 degrees, always more than km.
 export async function isAtSea(lng: number, lat: number, km: number): Promise<boolean> {
   const { rows } = await db.query(
-    `SELECT 1 FROM country_borders
+    `SELECT 1 FROM land_areas
+      WHERE geom && ST_Expand(${POINT}, $4)
+        AND ST_DWithin(geom::geography, ${POINT}::geography, $3)
+     UNION ALL
+     SELECT 1 FROM country_borders
       WHERE ST_DWithin(geom::geography, ${POINT}::geography, $3)
-      LIMIT 1`,
-    [lng, lat, km * 1000],
+     LIMIT 1`,
+    [lng, lat, km * 1000, km / 20],
   );
   return rows.length === 0;
 }
