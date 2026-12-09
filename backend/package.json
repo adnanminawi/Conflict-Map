@@ -14,6 +14,7 @@
     "test:alerts": "tsx scripts/testAlertParser.ts",
     "copy:mysql-to-postgres": "tsx scripts/copyMysqlToPostgres.ts",
     "import:borders": "tsx scripts/importCountryBorders.ts",
+    "import:land": "tsx scripts/importLand.ts",
     "tag:news": "tsx scripts/tagNews.ts"
   },
   "dependencies": {
