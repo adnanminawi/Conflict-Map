@@ -20,7 +20,7 @@ export function arePopupsEnabled() {
 
 // Events and bases have their own clicks (eventsLayer.ts, locationsLayer.ts).
 // True if there is one at this spot, so the other popups (frontlines, sirens) don't open as well.
-const POINT_LAYERS = ['events-clusters', 'events-pins', 'locations-clusters', 'locations-icons']
+const POINT_LAYERS = ['events-clusters', 'events-pins', 'locations-clusters', 'locations-dots', 'locations-icons']
 export function isOnPoint(map: maplibregl.Map, where: maplibregl.PointLike | [maplibregl.PointLike, maplibregl.PointLike]): boolean {
   const layers = POINT_LAYERS.filter((id) => map.getLayer(id))
   return layers.length > 0 && map.queryRenderedFeatures(where, { layers }).length > 0
