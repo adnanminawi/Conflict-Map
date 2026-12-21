@@ -149,9 +149,13 @@ export default function MapPage() {
   const [activeStepId, setActiveStepId] = useState<number | null>(null) // the step open in the panel
   const [seek, setSeek] = useState<{ at: string; n: number } | null>(null) // a clicked step: the timeline jumps to its time
 
+  // The frontlines, and the timeline's dates with them: after an admin saves a layer, its new date must be in the list,
+  // or ‹ would skip it
   async function loadLayers() {
     try {
-      setLayers(await fetchLayers())
+      const [latest, dates] = await Promise.all([fetchLayers(), fetchTimelineDates()])
+      setLayers(latest)
+      setTimelineDates(dates)
     } catch (err) {
       console.error('Could not load frontlines', err)
     }
@@ -223,9 +227,6 @@ export default function MapPage() {
   useEffect(() => {
     loadLocations()
     loadLayers()
-    fetchTimelineDates()
-      .then(setTimelineDates)
-      .catch((err) => console.error('Could not load the timeline dates', err))
     fetchWeapons()
       .then(setWeapons)
       .catch((err) => console.error('Could not load weapons', err))
