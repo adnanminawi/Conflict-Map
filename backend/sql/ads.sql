@@ -1,6 +1,5 @@
 -- Ad units: the codes of an ad network (Adsterra, …) and where each one shows on the site.
--- The backend creates this table by itself when it starts (src/config/migrations.ts).
--- Running this file by hand does the same:  psql ... -f sql/ads.sql
+-- Run once, before restarting the backend:  psql ... -f sql/ads.sql   (safe to run twice: IF NOT EXISTS)
 
 CREATE TABLE IF NOT EXISTS ad_units (
   id          serial PRIMARY KEY,

@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import {
   getLayers,
+  getTimelineDates,
+  getVersionsAt,
+  getPublicVersion,
   getAllLayers,
   getLayerVersions,
   saveLayer,
@@ -15,6 +18,10 @@ export const layersRoutes = Router();
 
 // Public
 layersRoutes.get('/', getLayers);
+// The timeline (‹ date ›): the map on a past date
+layersRoutes.get('/dates', getTimelineDates);
+layersRoutes.get('/at', getVersionsAt); // ?date=2025-03-12
+layersRoutes.get('/version/:id', getPublicVersion); // ?v=stamp
 
 // Admin only. requireAdmin runs before upload, so files from strangers are never read.
 layersRoutes.get('/admin', requireAdmin, getAllLayers); // the map editor: hidden layers too

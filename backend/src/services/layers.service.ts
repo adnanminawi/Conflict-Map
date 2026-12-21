@@ -125,3 +125,41 @@ export async function setLayerHidden(name: string, hidden: boolean) {
   await layersRepository.setHidden(name, hidden);
   clearLayersCache(); // the layer appears on / disappears from the public map
 }
+// ---------- The timeline (‹ date ›) ----------
+
+// "2025-03-12" → the same text if it is a real date, else null. A date after today becomes today (no future map).
+export function readTimelineDate(text: unknown): string | null {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const day = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== text) return null; // e.g. 2025-02-30
+  const today = new Date().toISOString().slice(0, 10);
+  return text > today ? today : text;
+}
+
+// The dates the ‹ › arrows jump between
+export async function getTimelineDates() {
+  return layersRepository.findTimelineDates();
+}
+
+// Which version of each layer was showing on this date (no shapes)
+export async function getVersionsAt(dateText: unknown) {
+  const date = readTimelineDate(dateText);
+  if (!date) throw AppError.badRequest('date must be a real date like 2025-03-12');
+  return layersRepository.findVersionsAt(date);
+}
+
+// One version with its (lighter) shapes, in the same shape as the public map's layers, so the map draws it as usual.
+// A hidden layer answers "not found", like a missing one: nobody can see it by trying ids.
+export async function getPublicVersion(id: number) {
+  const version = await layersRepository.findPublicVersion(id);
+  if (!version) throw AppError.notFound('Layer version not found');
+  const shapes = await layersRepository.findSimplifiedShapes(id);
+  return {
+    ...version,
+    hidden: false,
+    geojson: {
+      type: 'FeatureCollection',
+      features: shapes.map((shape) => ({ type: 'Feature', properties: shape.properties, geometry: shape.geometry })),
+    },
+  };
+}

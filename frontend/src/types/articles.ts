@@ -11,7 +11,7 @@ export interface ArticleSummary {
   language: ArticleLanguage
   country_code: string | null
   country_name: string | null
-  cover_image_id: number | null // its picture: articleImageUrl(id)
+  cover_image_id: number | null // its picture: imageUrl(id)
   lng: number | null // the place for "See on map" (both null = none)
   lat: number | null
   status: ArticleStatus

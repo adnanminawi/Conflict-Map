@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { fetchEvents } from '../api/events'
 import { fetchLocations } from '../api/locations'
-import { fetchLayers } from '../api/layers'
+import { fetchLayers, fetchLayersAt, fetchTimelineDates } from '../api/layers'
 import { fetchAlerts } from '../api/alerts'
 import { TOKEN_KEY } from '../api/client'
 import { setBaseClickHandler, setupLocationLayers, showLocations } from '../map/locationsLayer'
@@ -26,6 +26,7 @@ import {
   type Visible,
 } from '../map/filters'
 import MapLegend from '../components/MapLegend'
+import TimelineBar from '../components/TimelineBar'
 import Sidebar, { type View } from '../components/Sidebar'
 import EventsFeed from '../components/EventsFeed'
 import { AdBox } from '../components/Ads'
@@ -47,7 +48,7 @@ import HistoryStory from '../components/HistoryStory'
 import HistoryTimeline from '../components/HistoryTimeline'
 import { fetchStories, fetchStory } from '../api/history'
 import { setupHistoryLayers, showHistory } from '../map/historyLayer'
-import type { AlertsResponse, HistoryEvent, HistoryStep, HistorySummary, MapEvent, MapLayer, MapLocation, Weapon } from '../types'
+import type { AlertsResponse, HistoryEvent, HistoryStep, HistorySummary, MapEvent, MapLayer, MapLocation, TimelineDate, Weapon } from '../types'
 
 // The editor is only downloaded when an admin is logged in. Visitors never load it.
 const MapEditor = lazy(() => import('../components/MapEditor'))
@@ -61,16 +62,20 @@ const ALERTS_REFRESH_MS = 10_000 // siren alerts change fast
 //   /?country=IR        → start on that country (an article's "Back to the map")
 //   /?tab=articles  or  /articles → open the Articles page of the side panel
 //   /?story=12          → open that history story
+//   /?date=2025-03-12   → the map on that date (the timeline)
 const START = (() => {
   const params = new URLSearchParams(window.location.search)
   const focus = params.get('focus')?.split(',').map(Number)
   const country = params.get('country')?.toUpperCase() ?? ''
   const story = Number(params.get('story'))
+  const date = params.get('date') ?? ''
   return {
     focus: focus?.length === 2 && focus.every(Number.isFinite) ? (focus as [number, number]) : null,
     country: /^[A-Z]{2}$/.test(country) ? country : null,
     articles: params.get('tab') === 'articles' || window.location.pathname === '/articles',
     story: Number.isInteger(story) && story > 0 ? story : null,
+    // A past date only (today = the live map); the backend checks it is a real date
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) && date < new Date().toISOString().slice(0, 10) ? date : null,
   }
 })()
 
@@ -83,6 +88,12 @@ export default function MapPage() {
   const [locations, setLocations] = useState<MapLocation[]>([])
   const [events, setEvents] = useState<MapEvent[]>([])
   const [layers, setLayers] = useState<MapLayer[]>([])
+  // The timeline (‹ date ›): null = today (the live map). A past date shows the frontlines and events of that date.
+  const [timelineDate, setTimelineDate] = useState<string | null>(START.date)
+  const [timelineDates, setTimelineDates] = useState<TimelineDate[]>([]) // the dates on which a frontline changed
+  const [pastLayers, setPastLayers] = useState<MapLayer[]>([])
+  const [pastEvents, setPastEvents] = useState<MapEvent[]>([])
+  const [timelineLoading, setTimelineLoading] = useState(START.date !== null) // a date in the address loads at once
   const [alerts, setAlerts] = useState<AlertsResponse>({ alerts: [], areas: [] })
   const [status, setStatus] = useState<string | null>('Loading events…')
 
@@ -212,6 +223,9 @@ export default function MapPage() {
   useEffect(() => {
     loadLocations()
     loadLayers()
+    fetchTimelineDates()
+      .then(setTimelineDates)
+      .catch((err) => console.error('Could not load the timeline dates', err))
     fetchWeapons()
       .then(setWeapons)
       .catch((err) => console.error('Could not load weapons', err))
@@ -298,6 +312,40 @@ export default function MapPage() {
     }
   }, [map, reachOn, country, weapons])
 
+  // ---------- The timeline: the map on a past date ----------
+  // A date chosen → its frontlines and events are loaded (versions already seen come from the cache).
+  // The date also goes in the address (?date=…), so that day can be shared.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (timelineDate) url.searchParams.set('date', timelineDate)
+    else url.searchParams.delete('date')
+    window.history.replaceState(null, '', url)
+
+    if (!timelineDate) return
+    let current = true // false once another date is chosen: an old answer must not replace a newer one
+    Promise.all([fetchLayersAt(timelineDate), fetchEvents(timelineDate)])
+      .then(([pastFrontlines, eventsThen]) => {
+        if (!current) return
+        setPastLayers(pastFrontlines)
+        setPastEvents(eventsThen)
+      })
+      .catch((err) => console.error('Could not load the map of that date', err))
+      .finally(() => current && setTimelineLoading(false))
+    return () => {
+      current = false
+    }
+  }, [timelineDate])
+
+  // ‹ › or the calendar: "Loading…" shows until that date's frontlines and events are in
+  function chooseDate(date: string | null) {
+    setTimelineDate(date)
+    setTimelineLoading(date !== null)
+  }
+
+  // What the map draws: today's frontlines and events, or those of the chosen date
+  const shownLayers = timelineDate ? pastLayers : layers
+  const shownEvents = timelineDate ? pastEvents : events
+
   // Events: the selected country only. Strikes and sea fires (satellite) each have their own switch.
   // Grouped only when the Group button is on.
   useEffect(() => {
@@ -306,20 +354,20 @@ export default function MapPage() {
       map,
       historyMode
         ? []
-        : events.filter(
+        : shownEvents.filter(
             (e) =>
               e.id !== hiddenItem.event &&
               inCountry(e.country_code, country) &&
               (e.icon === 'fire' ? visible.sea_fires : visible.events),
           ),
     )
-  }, [map, events, visible.events, visible.sea_fires, country, hiddenItem.event, historyMode])
+  }, [map, shownEvents, visible.events, visible.sea_fires, country, hiddenItem.event, historyMode])
 
   // Frontlines: right country, side switched on, not the layer being edited,
   // and inside each layer only the shapes whose switch is on (frontlines / fighting / explosion)
   useEffect(() => {
     if (!map) return
-    const shown = layers
+    const shown = shownLayers
       .filter(
         (l) =>
           !historyMode &&
@@ -333,14 +381,15 @@ export default function MapPage() {
         geojson: { ...l.geojson, features: l.geojson.features.filter((f) => keepShape(f, visible)) },
       }))
     showShapes(map, shown)
-  }, [map, layers, editingName, visible, country, hiddenSides, hiddenLayers, historyMode])
+  }, [map, shownLayers, editingName, visible, country, hiddenSides, hiddenLayers, historyMode])
 
   // Siren alerts: only in the "All" and Israel tabs, only the switched-on types
   useEffect(() => {
     if (!map) return
-    const types = inCountry(ALERTS_COUNTRY, country) && !historyMode ? visibleAlertTypes(visible) : []
+    // Sirens are live only: not shown on a past date
+    const types = inCountry(ALERTS_COUNTRY, country) && !historyMode && !timelineDate ? visibleAlertTypes(visible) : []
     showAlerts(map, { ...alerts, alerts: alerts.alerts.filter((a) => types.includes(a.type)) })
-  }, [map, alerts, visible, country, historyMode])
+  }, [map, alerts, visible, country, historyMode, timelineDate])
 
   // The air defence site the visitor clicked on the map, and its system (null = not an air defence site)
   const rangeSite = siteRangeId === null ? undefined : locations.find((l) => l.id === siteRangeId)
@@ -659,7 +708,7 @@ export default function MapPage() {
   }
 
   // The newest frontline date of the selected country, e.g. "21 November 2026"
-  const frontlineDate = layers
+  const frontlineDate = shownLayers
     .filter((l) => country !== ALL && l.country_code === country)
     .map((l) => l.snapshot_date)
     .sort()
@@ -779,7 +828,7 @@ export default function MapPage() {
           ))}
 
         {!historyMode && <MapLegend
-          sides={sidesInCountry(layers, country)}
+          sides={sidesInCountry(shownLayers, country)}
           allCountries={country === ALL}
           hiddenSides={hiddenSides}
           onToggleSide={toggleSide}
@@ -793,8 +842,25 @@ export default function MapPage() {
           onShowAll={() => setVisible(ALL_VISIBLE)}
         />}
 
-        {/* The "Bottom of the map" ads. Not in history mode: the timeline is there. */}
+        {/* The "Bottom of the map" ads. Not in history mode: the story's time bar is there. */}
         {!historyMode && <AdBox zone="map_bottom" className="map-ad" closable />}
+
+        {/* The timeline: ‹ date › (only once some frontline has a date) */}
+        {!historyMode && timelineDates.length > 0 && (
+          <TimelineBar
+            dates={[...new Set(timelineDates.filter((d) => inCountry(d.country_code, country)).map((d) => d.date))]}
+            date={timelineDate}
+            lastUpdate={
+              shownLayers
+                .filter((l) => inCountry(l.country_code, country))
+                .map((l) => l.snapshot_date)
+                .sort()
+                .pop() ?? null
+            }
+            loading={timelineLoading}
+            onChange={chooseDate}
+          />
+        )}
 
         {/* Right side: the map editors (admins only), left of the zoom buttons */}
         {isAdmin && map && (

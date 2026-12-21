@@ -1,7 +1,7 @@
 import type { FeatureCollection } from 'geojson';
 import type { PoolClient } from 'pg';
 import { db } from '../config/db';
-import type { LayerVersion, MapLayer } from '../types/layers.types';
+import type { LayerVersion, MapLayer, TimelineDate, TimelineVersion } from '../types/layers.types';
 
 
 // ---------- Shapes ----------
@@ -93,6 +93,73 @@ export async function findSideIdByName(name: string): Promise<number | null> {
   return rows[0]?.side_id ?? null;
 }
 
+// ---------- The timeline (‹ date ›) ----------
+// Every saved version is kept, with its date, so the map can show any past date:
+// for each layer, the newest version ON OR BEFORE that date. Hidden layers are never shown.
+
+// The dates on which a layer changed, with its country: the ‹ › arrows jump between them.
+// e.g. [{ date: "2025-03-10", country_code: "YE" }, …], oldest first
+export async function findTimelineDates(): Promise<TimelineDate[]> {
+  const { rows } = await db.query<TimelineDate>(
+    `SELECT DISTINCT to_char(l.snapshot_date, 'YYYY-MM-DD') AS date, s.country_code
+       FROM map_layers l
+       JOIN sides s ON s.id = l.side_id
+      WHERE l.name NOT IN (SELECT name FROM hidden_layers)
+      ORDER BY date`,
+  );
+  return rows;
+}
+
+// The version of each layer that was showing on this date. Only short info, no shapes (they come one by one).
+// DISTINCT ON (l.name) keeps ONE row per layer name: the first in the ORDER BY, which is its newest date.
+// A layer with no version yet on that date gives no row: it did not exist yet.
+// stamp = when its shapes last changed, as a number (seconds): part of the version's address.
+export async function findVersionsAt(date: string): Promise<TimelineVersion[]> {
+  const { rows } = await db.query<TimelineVersion>(
+    `SELECT DISTINCT ON (l.name)
+            l.id, l.name, l.side_id, s.name AS side_name, s.color AS side_color, s.country_code,
+            to_char(l.snapshot_date, 'YYYY-MM-DD') AS snapshot_date,
+            extract(epoch FROM l.updated_at)::bigint AS stamp
+       FROM map_layers l
+       JOIN sides s ON s.id = l.side_id
+      WHERE l.snapshot_date <= $1
+        AND l.name NOT IN (SELECT name FROM hidden_layers)
+      ORDER BY l.name, l.snapshot_date DESC`,
+    [date],
+  );
+  return rows.map((r) => ({ ...r, stamp: Number(r.stamp) })); // bigint comes back as text
+}
+
+// One version, if visitors may see it (not a hidden layer). null = no such version, or hidden.
+export async function findPublicVersion(id: number): Promise<TimelineVersion | null> {
+  const { rows } = await db.query<TimelineVersion>(
+    `SELECT l.id, l.name, l.side_id, s.name AS side_name, s.color AS side_color, s.country_code,
+            to_char(l.snapshot_date, 'YYYY-MM-DD') AS snapshot_date,
+            extract(epoch FROM l.updated_at)::bigint AS stamp
+       FROM map_layers l
+       JOIN sides s ON s.id = l.side_id
+      WHERE l.id = $1
+        AND l.name NOT IN (SELECT name FROM hidden_layers)`,
+    [id],
+  );
+  return rows[0] ? { ...rows[0], stamp: Number(rows[0].stamp) } : null;
+}
+
+// The shapes of one version, made lighter for the timeline:
+// ST_SimplifyPreserveTopology drops points closer than 0.0005° (about 50 m) — invisible on the map, often
+// several times less data — without making a shape cross itself. Points (icons, labels) stay as they are.
+// ST_AsGeoJSON(…, 6) = 6 decimals (about 10 cm), plenty for a map.
+export async function findSimplifiedShapes(id: number) {
+  const { rows } = await db.query(
+    `SELECT properties, ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, 0.0005), 6)::json AS geometry
+       FROM map_layer_features
+      WHERE layer_id = $1
+      ORDER BY id`,
+    [id],
+  );
+  return rows;
+}
+
 // ---------- Writing ----------
 // Saving takes several queries (the version + its shapes), so they run in a transaction:
 // BEGIN … COMMIT = all saved together; if one fails, ROLLBACK = nothing is saved.
@@ -125,7 +192,8 @@ export async function replaceShapes(id: number, geojson: FeatureCollection, crea
     await client.query('BEGIN');
     await client.query('DELETE FROM map_layer_features WHERE layer_id = $1', [id]);
     await saveShapes(client, id, geojson);
-    await client.query('UPDATE map_layers SET created_by = $1 WHERE id = $2', [createdBy, id]);
+    // updated_at: the version's shapes changed, so its address for the timeline changes too (see timeline.sql)
+    await client.query('UPDATE map_layers SET created_by = $1, updated_at = now() WHERE id = $2', [createdBy, id]);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');

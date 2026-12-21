@@ -103,34 +103,33 @@ export function AdFrame({ unit }: { unit: Pick<PublicAdUnit, 'format' | 'code' |
   return <CodeFrame code={unit.code} width={unit.width} height={unit.height} />
 }
 
+// The frame is "sandboxed" WITHOUT allow-same-origin: the ad's code runs as a stranger to the site, so it can't
+// read the page, its cookies or localStorage (where an admin's login token is kept), and it can't send the whole
+// site to another address. It may open new tabs (allow-popups): that's what a click on an ad does.
+const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox'
+
+// Without a fixed height (native banners), the frame tells the page how tall the ad is.
+// The page can't look inside a sandboxed frame, so this small script inside it sends the height (postMessage).
+const SEND_HEIGHT = `<script>(function(){function s(){parent.postMessage({adHeight:document.documentElement.scrollHeight},'*')}
+window.addEventListener('load',s);new ResizeObserver(s).observe(document.body);s()})()</` + `script>`
+
 function CodeFrame({ code, width, height }: { code: string; width: number | null; height: number | null }) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [autoHeight, setAutoHeight] = useState<number | null>(null)
 
   // Links in the ad open in a new tab, not inside the little frame
-  const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}</style></head><body>${code}</body></html>`
+  const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}</style></head><body>${code}${height ? '' : SEND_HEIGHT}</body></html>`
 
-  // Without a fixed height (native banners), the frame grows to what the ad draws.
-  // The frame is same-origin (srcdoc), so its size can be read.
   useEffect(() => {
     if (height) return
-    const frame = frameRef.current
-    if (!frame) return
-    let observer: ResizeObserver | null = null
-    function watch() {
-      const doc = frame?.contentDocument
-      if (!doc?.body) return
-      const measure = () => setAutoHeight(Math.min(doc.documentElement.scrollHeight, 2000))
-      observer?.disconnect()
-      observer = new ResizeObserver(measure)
-      observer.observe(doc.body)
-      measure()
+    function onMessage(e: MessageEvent) {
+      // Only this frame's own message, and only a number
+      if (e.source !== frameRef.current?.contentWindow) return
+      const h = e.data?.adHeight
+      if (typeof h === 'number' && h > 0) setAutoHeight(Math.min(h, 2000))
     }
-    frame.addEventListener('load', watch)
-    return () => {
-      frame.removeEventListener('load', watch)
-      observer?.disconnect()
-    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
   }, [code, height])
 
   return (
@@ -139,6 +138,7 @@ function CodeFrame({ code, width, height }: { code: string; width: number | null
       className="ad-frame"
       title="Advertisement"
       srcDoc={srcDoc}
+      sandbox={SANDBOX}
       scrolling="no"
       style={{
         width: width ? `${width}px` : '100%',

@@ -74,6 +74,14 @@ function linkError(err: any) {
   return err;
 }
 
+// The timeline: the events the map showed on that date = the `days` days up to the end of that day (UTC)
+export async function getPublicEventsOn(date: string, days: number) {
+  const until = new Date(`${date}T00:00:00Z`);
+  until.setUTCDate(until.getUTCDate() + 1); // the end of that day
+  const since = new Date(until.getTime() - days * 24 * 60 * 60 * 1000);
+  return eventsRepository.findConfirmedSince(since, until);
+}
+
 // Admin: list of recent events, optionally filtered by status
 export async function getAdminEvents(status?: EventStatus) {
   return eventsRepository.findRecentForAdmin(status);

@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as eventsService from '../services/events.service';
+import { readTimelineDate } from '../services/layers.service';
 import type { CreateEventInput, EventCardInput, EventStatus } from '../types/events.types';
 import { AppError } from '../utils/AppError';
 
@@ -7,8 +8,15 @@ const STATUSES: EventStatus[] = ['unverified', 'confirmed', 'false'];
 const FIVE_MIN_MS = 5 * 60 * 1000;
 
 // GET /api/events — confirmed events from the last 7 days
-export async function getEvents(_req: Request, res: Response, next: NextFunction) {
+// GET /api/events?date=2025-03-12 — the timeline: the 7 days up to that date (kept 5 minutes by browsers)
+export async function getEvents(req: Request, res: Response, next: NextFunction) {
   try {
+    if (req.query.date !== undefined) {
+      const date = readTimelineDate(req.query.date);
+      if (!date) throw AppError.badRequest('date must be a real date like 2025-03-12');
+      res.set('Cache-Control', 'public, max-age=300').json(await eventsService.getPublicEventsOn(date, 7));
+      return;
+    }
     const events = await eventsService.getPublicEvents(7);
     res.json(events);
   } catch (err) {
