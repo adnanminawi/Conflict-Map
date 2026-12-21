@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ALL, countryName } from '../map/filters'
+import { AdBox } from './Ads'
 
 export type View = 'map' | 'events' | 'news' | 'reach' | 'articles' | 'history'
 
@@ -102,6 +103,9 @@ export default function Sidebar({ view, onView, newCount, countries, country, on
       </label>
 
       <div className="side-body">{children}</div>
+
+      {/* The "Side panel" ads (Ads tab of the admin). Nothing when there are none. */}
+      <AdBox zone="sidebar" className="side-ad" />
 
       {/* Links to the About, Contact and Privacy pages, at the bottom of the panel */}
       <footer className="side-foot">

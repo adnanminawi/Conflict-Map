@@ -28,6 +28,7 @@ import {
 import MapLegend from '../components/MapLegend'
 import Sidebar, { type View } from '../components/Sidebar'
 import EventsFeed from '../components/EventsFeed'
+import { AdBox } from '../components/Ads'
 import { useNews, type NewsLang } from '../hooks/useNews'
 import { MeasureControl } from '../map/Measuretool'
 import { ClusterControl } from '../map/clusterControl'
@@ -791,6 +792,9 @@ export default function MapPage() {
           typeIcons={typeIcons}
           onShowAll={() => setVisible(ALL_VISIBLE)}
         />}
+
+        {/* The "Bottom of the map" ads. Not in history mode: the timeline is there. */}
+        {!historyMode && <AdBox zone="map_bottom" className="map-ad" closable />}
 
         {/* Right side: the map editors (admins only), left of the zoom buttons */}
         {isAdmin && map && (

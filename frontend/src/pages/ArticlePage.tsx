@@ -3,6 +3,7 @@ import { articlePath, fetchArticle, fetchArticles } from '../api/articles'
 import { imageUrl, toEditorHtml } from '../api/images'
 import { fetchCountries } from '../api/countries'
 import type { Article, ArticleSummary } from '../types'
+import { AdBox } from '../components/Ads'
 
 // One article on its own page: /articles/12-how-the-frontlines-moved (only the number is used).
 // Arabic articles read right to left, and everything around them is in Arabic too.
@@ -121,10 +122,14 @@ export default function ArticlePage({ id }: { id: number }) {
               </p>
             </header>
 
+            <AdBox zone="article_top" className="article-ad" label={lang === 'ar' ? 'إعلان' : 'Advertisement'} />
+
             {article.cover_image_id !== null && <img className="article-cover" src={imageUrl(article.cover_image_id)} alt="" />}
 
             {/* The text was cleaned by the backend before saving (only safe tags), so it can be shown as HTML */}
             <div className="article-body" dangerouslySetInnerHTML={{ __html: toEditorHtml(article.body) }} />
+
+            <AdBox zone="article_bottom" className="article-ad" label={lang === 'ar' ? 'إعلان' : 'Advertisement'} />
           </article>
         )}
 
