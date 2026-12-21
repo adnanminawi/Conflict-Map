@@ -10,6 +10,7 @@ import './styles/info.css'
 import './styles/articles.css' // after info.css: the article page reuses the About page's classes and changes some
 import './styles/history.css'
 import './styles/admin.css'
+import './styles/ads.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
