@@ -1,6 +1,7 @@
 import 'dotenv/config'; // must be the first import: loads .env before anything reads it
 import { app } from './app';
 import { db, checkDbConnection } from './config/db';
+import { runMigrations } from './config/migrations';
 import { startTelegramAlerts } from './listeners/telegramAlerts';
 import { startNewsFeeds } from './listeners/newsFeeds';
 import { startSeaFires } from './listeners/seaFires';
@@ -13,6 +14,9 @@ async function start() {
     console.error('Could not connect to the database:', err);
     process.exit(1);
   }
+
+  // New tables (e.g. the ads) are created here if they don't exist yet
+  await runMigrations();
 
   const port = Number(process.env.PORT) || 4000;
   const server = app.listen(port, () => {
