@@ -42,7 +42,11 @@ function defaultProps(tool: Tool, color: string) {
 // Shown while a shape is selected
 const SELECTED_HINT = 'Drag a white corner to move it. Drag a small dot to add a corner. Right-click a corner to delete it.'
 
-const today = new Date().toLocaleDateString('en-CA') // "2026-10-29"
+// Today's local date as "2026-10-29" (en-CA = year-month-day). Asked each time, never kept:
+// a page left open past midnight must not save with yesterday's date.
+function todayText(): string {
+  return new Date().toLocaleDateString('en-CA')
+}
 
 // The admin's editing panel on the map. Only shown when an admin is logged in.
 export default function MapEditor({ map, country: tabCountry, onEditingChange, onSaved }: Props) {
@@ -62,7 +66,8 @@ export default function MapEditor({ map, country: tabCountry, onEditingChange, o
   const [sideId, setSideId] = useState<number | null>(null)
   const [tool, setTool] = useState<Tool>('select')
   const [selected, setSelected] = useState<{ id: string | number; props: Record<string, any> } | null>(null)
-  const [date, setDate] = useState(today)
+  const [pickedDate, setPickedDate] = useState<string | null>(null) // null = today (the admin picked no other day)
+  const date = pickedDate ?? todayText()
   const [changed, setChanged] = useState(false)
   const [drawing, setDrawing] = useState(false) // a shape is being drawn right now (not finished yet)
   const [history, setHistory] = useState({ undo: false, redo: false }) // can undo / redo?
@@ -239,13 +244,14 @@ export default function MapEditor({ map, country: tabCountry, onEditingChange, o
       return
     }
 
+    const saveDate = pickedDate ?? todayText() // today = the moment of the click, not when the page was drawn
     setBusy(true)
     setError('')
     try {
-      const result = await saveLayer({ name: editing, side_id: sideId, date, features })
+      const result = await saveLayer({ name: editing, side_id: sideId, date: saveDate, features })
       await reloadAll() // reload the layers, so the map shows the new version
       stopEditing()
-      setMessage(`${result.replaced ? 'Replaced' : 'Saved'} "${editing}" for ${date}.`)
+      setMessage(`${result.replaced ? 'Replaced' : 'Saved'} "${editing}" for ${saveDate}.`)
     } catch (err) {
       // Login expired: keep the drawing, so nothing is lost
       if (isUnauthorized(err)) setError('Your login expired. Log in again on /admin in a new tab, then click Save again.')
@@ -487,7 +493,7 @@ export default function MapEditor({ map, country: tabCountry, onEditingChange, o
       <div className="editor-section">
         <label>
           Date this map shows
-          <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" value={date} max={todayText()} onChange={(e) => setPickedDate(e.target.value || null)} />
         </label>
         {error && <p className="error">{error}</p>}
         <div className="editor-actions">

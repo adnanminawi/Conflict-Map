@@ -10,8 +10,11 @@ interface Props {
   onLoggedOut: () => void
 }
 
-// Today's local date as "2026-10-28" (the en-CA format is year-month-day)
-const today = new Date().toLocaleDateString('en-CA')
+// Today's local date as "2026-10-28" (the en-CA format is year-month-day). Asked each time, never kept:
+// a page left open past midnight must not save with yesterday's date.
+function todayText(): string {
+  return new Date().toLocaleDateString('en-CA')
+}
 
 // "2026-11-21" → "21 Nov 2026"
 function showDate(d: string): string {
@@ -49,7 +52,8 @@ export default function LayerImport({ onLoggedOut }: Props) {
   const [country, setCountry] = useState('')
   const [sideId, setSideId] = useState<number | null>(null)
   const [name, setName] = useState('')
-  const [date, setDate] = useState(today)
+  const [pickedDate, setPickedDate] = useState<string | null>(null) // null = today (the admin picked no other day)
+  const date = pickedDate ?? todayText()
   const [newVersionOf, setNewVersionOf] = useState<string | null>(null) // the layer being updated (null = any)
 
   const [message, setMessage] = useState('')
@@ -105,7 +109,7 @@ export default function LayerImport({ onLoggedOut }: Props) {
     setName('')
     setCountry(openCountry)
     setSideId(null)
-    setDate(today)
+    setPickedDate(null)
     setMessage('')
     setError('')
     setFormOpen(true)
@@ -118,7 +122,7 @@ export default function LayerImport({ onLoggedOut }: Props) {
     setName(layer.name)
     setCountry(layer.country_code)
     setSideId(layer.side_id)
-    setDate(today)
+    setPickedDate(null)
     setMessage('')
     setError('')
     setFormOpen(true)
@@ -140,10 +144,11 @@ export default function LayerImport({ onLoggedOut }: Props) {
     if (!file || !sideId) return
     setMessage('')
     setError('')
+    const saveDate = pickedDate ?? todayText() // today = the moment of the click, not when the page was drawn
     setBusy(true)
     try {
-      const result = await importLayer({ file, name: name.trim(), sideId, date })
-      setMessage(`Saved "${name.trim()}" for ${showDate(date)}: ${result.areas} areas, ${result.lines} lines, ${result.icons} icons.`)
+      const result = await importLayer({ file, name: name.trim(), sideId, date: saveDate })
+      setMessage(`Saved "${name.trim()}" for ${showDate(saveDate)}: ${result.areas} areas, ${result.lines} lines, ${result.icons} icons.`)
       await load()
       // Back to the list, in the layer's country, so the admin sees it there
       setOpenCountry(sides.find((s) => s.id === sideId)?.country_code ?? country)
@@ -249,7 +254,7 @@ export default function LayerImport({ onLoggedOut }: Props) {
             )}
             <label>
               Date this map shows
-              <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required />
+              <input type="date" value={date} max={todayText()} onChange={(e) => setPickedDate(e.target.value || null)} required />
             </label>
           </div>
 

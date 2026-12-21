@@ -18,17 +18,17 @@ export async function getLayers(_req: Request, res: Response, next: NextFunction
 }
 
 // ---------- The timeline (‹ date ›) ----------
-// Past versions never change for the same address, so they can be kept a long time:
-// - dates and "which versions on a date" change when an admin uploads: kept 5 minutes;
+// - the dates, and "which versions on a date", change whenever an admin saves a layer, so the browser asks again
+//   every time ("no-cache"). They are tiny, and when nothing changed Express answers 304 "not modified" (ETag) with no data.
 // - a version's shapes at /version/12?v=STAMP never change (STAMP changes with them): kept a year, "immutable"
 //   = the browser doesn't even ask again. Going back to a date already seen costs no download and no database.
-const FIVE_MINUTES = 'public, max-age=300';
+const ASK_AGAIN = 'no-cache';
 const ONE_YEAR = 'public, max-age=31536000, immutable';
 
 // GET /api/layers/dates → [{ date, country_code }] — the dates on which a layer changed
 export async function getTimelineDates(_req: Request, res: Response, next: NextFunction) {
   try {
-    res.set('Cache-Control', FIVE_MINUTES).json(await layersService.getTimelineDates());
+    res.set('Cache-Control', ASK_AGAIN).json(await layersService.getTimelineDates());
   } catch (err) {
     next(err);
   }
@@ -37,7 +37,7 @@ export async function getTimelineDates(_req: Request, res: Response, next: NextF
 // GET /api/layers/at?date=2025-03-12 → the version of each layer showing on that date (no shapes)
 export async function getVersionsAt(req: Request, res: Response, next: NextFunction) {
   try {
-    res.set('Cache-Control', FIVE_MINUTES).json(await layersService.getVersionsAt(req.query.date));
+    res.set('Cache-Control', ASK_AGAIN).json(await layersService.getVersionsAt(req.query.date));
   } catch (err) {
     next(err);
   }

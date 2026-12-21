@@ -1,11 +1,11 @@
 // The map timeline: ‹ 12 Mar 2025 › at the top left of the map.
-// ‹ › jump to the previous / next date on which a frontline changed (not every day: most days nothing changes).
-// Clicking the date opens a calendar to jump far. "Today" goes back to the live map.
+// ‹ › go one change back / forward: to the previous / next date on which a frontline changed
+// (not every day: most days nothing changes). "Today" goes back to the live map.
 
 interface Props {
   dates: string[] // the dates with a frontline change, oldest first ("2025-03-10")
   date: string | null // the date shown, null = today (the live map)
-  lastUpdate: string | null // the newest frontline version on the map for that date
+  lastUpdate: string | null // the newest frontline version on the map now = the change being shown
   loading: boolean
   onChange: (date: string | null) => void
 }
@@ -23,9 +23,9 @@ export default function TimelineBar({ dates, date, lastUpdate, loading, onChange
   const today = todayText()
   const shown = date ?? today
   // The dates are text like "2025-03-10", so < and > compare them as dates.
-  // current = the change the map shows now (the newest one on or before the shown day): ‹ goes to the one
-  // BEFORE it, else ‹ from "Today" would land on the last change, which looks exactly like today.
-  const current = [...dates].reverse().find((d) => d <= shown) ?? null
+  // current = the change the map shows now: the newest frontline version on it (else the newest date up to the shown day).
+  // ‹ goes to the date just BEFORE it: one change back per click. (From "Today", the last change looks exactly like today.)
+  const current = lastUpdate ?? [...dates].reverse().find((d) => d <= shown) ?? null
   const previous = current === null ? null : ([...dates].reverse().find((d) => d < current) ?? null)
   const next = date === null ? null : (dates.find((d) => d > shown) ?? null)
 
@@ -49,22 +49,12 @@ export default function TimelineBar({ dates, date, lastUpdate, loading, onChange
         </svg>
       </button>
 
-      {/* The date, with a calendar on top of it (invisible) to pick any day */}
-      <label className="timeline-date">
+      <div className="timeline-date" aria-live="polite">
         <span className="timeline-date-main">{date ? nice(date) : 'Today'}</span>
         <span className="timeline-date-sub">
           {loading ? 'Loading…' : lastUpdate ? `Frontlines from ${nice(lastUpdate)}` : 'No frontlines yet'}
         </span>
-        <input
-          type="date"
-          value={shown}
-          min={dates[0]}
-          max={today}
-          onChange={(e) => e.target.value && go(e.target.value)}
-          onClick={(e) => e.currentTarget.showPicker?.()} // open the calendar wherever the date is clicked
-          aria-label="Pick a date"
-        />
-      </label>
+      </div>
 
       <button
         type="button"
