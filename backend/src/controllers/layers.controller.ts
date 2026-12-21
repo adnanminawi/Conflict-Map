@@ -17,6 +17,45 @@ export async function getLayers(_req: Request, res: Response, next: NextFunction
   }
 }
 
+// ---------- The timeline (‹ date ›) ----------
+// Past versions never change for the same address, so they can be kept a long time:
+// - dates and "which versions on a date" change when an admin uploads: kept 5 minutes;
+// - a version's shapes at /version/12?v=STAMP never change (STAMP changes with them): kept a year, "immutable"
+//   = the browser doesn't even ask again. Going back to a date already seen costs no download and no database.
+const FIVE_MINUTES = 'public, max-age=300';
+const ONE_YEAR = 'public, max-age=31536000, immutable';
+
+// GET /api/layers/dates → [{ date, country_code }] — the dates on which a layer changed
+export async function getTimelineDates(_req: Request, res: Response, next: NextFunction) {
+  try {
+    res.set('Cache-Control', FIVE_MINUTES).json(await layersService.getTimelineDates());
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/layers/at?date=2025-03-12 → the version of each layer showing on that date (no shapes)
+export async function getVersionsAt(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.set('Cache-Control', FIVE_MINUTES).json(await layersService.getVersionsAt(req.query.date));
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/layers/version/12?v=1734… → one version with its shapes
+// Only the right ?v= gets the year-long cache: an old or missing one gets no cache, so it is never kept by mistake.
+export async function getPublicVersion(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) throw AppError.badRequest('id must be a positive whole number');
+    const version = await layersService.getPublicVersion(id);
+    res.set('Cache-Control', req.query.v === String(version.stamp) ? ONE_YEAR : 'no-cache').json(version);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // GET /api/layers/admin — the newest version of every layer, hidden ones too (admin only: the map editor)
 export async function getAllLayers(_req: Request, res: Response, next: NextFunction) {
   try {

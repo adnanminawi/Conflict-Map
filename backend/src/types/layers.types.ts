@@ -52,3 +52,22 @@ export interface SaveLayerResult {
   lines: number;
   icons: number; // icons + text labels
 }
+// ---------- The timeline (‹ date ›) ----------
+
+// A date on which a layer of this country changed (GET /api/layers/dates)
+export interface TimelineDate {
+  date: string; // "2025-03-10"
+  country_code: string; // "YE"
+}
+
+// The version of one layer showing on a date (GET /api/layers/at?date=…). Its shapes: GET /api/layers/version/:id?v=stamp
+export interface TimelineVersion {
+  id: number;
+  name: string;
+  side_id: number;
+  side_name: string;
+  side_color: string;
+  country_code: string;
+  snapshot_date: string; // the date of this version ("last update")
+  stamp: number; // when its shapes last changed (seconds): changes the address when they change
+}

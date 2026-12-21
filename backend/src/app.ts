@@ -1,11 +1,14 @@
 import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import { routes } from './routes';
 import { AppError } from './utils/AppError';
 import multer from 'multer';
 
 export const app = express();
 
+// gzip every answer: map shapes (GeoJSON) get about 5–10× smaller, pictures are left alone (already compressed)
+app.use(compression());
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()) }));
 app.use('/api/layers', express.json({ limit: '5mb' }));
 app.use('/api/history', express.json({ limit: '1mb' })); // a whole story at once: steps, movers, weapons
