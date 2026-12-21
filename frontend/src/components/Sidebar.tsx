@@ -59,6 +59,11 @@ const ICONS: Record<View, ReactNode> = {
 }
 
 const LABELS: Record<View, string> = { map: 'Map', events: 'Events', news: 'News', reach: 'Weapon reach', articles: 'Articles', history: 'History' }
+// Tabs switched off for now. To show one again, remove it from this list.
+// Weapon reach: back about a week after the site is published.
+const HIDDEN_VIEWS: View[] = ['reach']
+const VIEWS = (Object.keys(LABELS) as View[]).filter((v) => !HIDDEN_VIEWS.includes(v))
+
 
 // The white panel on the left: the menu, the country, then the chosen page (news, events, weapons…)
 export default function Sidebar({ view, onView, newCount, countries, country, onSelectCountry, children }: Props) {
@@ -72,7 +77,7 @@ export default function Sidebar({ view, onView, newCount, countries, country, on
   return (
     <aside className={`sidebar view-${view}`}>
       <nav className="side-nav" aria-label="Sections">
-        {(Object.keys(LABELS) as View[]).map((v) => (
+         {VIEWS.map((v) => (
           <button
             key={v}
             ref={v === view ? activeRef : undefined}
