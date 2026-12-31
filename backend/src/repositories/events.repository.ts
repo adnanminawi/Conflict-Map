@@ -70,7 +70,8 @@ export async function findRecentForAdmin(status?: EventStatus): Promise<AdminEve
             e.country_code,
             ST_X(e.geom) AS lng, ST_Y(e.geom) AS lat, -- for "Show on map"
             COALESCE(a.username, 'Satellite (automatic)') AS created_by_username,
-            e.description, e.image_id, e.source, (e.checked_by IS NOT NULL) AS checked
+            e.description, e.image_id, e.source, (e.checked_by IS NOT NULL) AS checked,
+            e.war_id -- the War Room it belongs to (null = none)
        FROM events e
        JOIN event_types t ON t.id = e.event_type_id
        LEFT JOIN admins a ON a.id = e.created_by -- LEFT: satellite events have no admin and must still be listed

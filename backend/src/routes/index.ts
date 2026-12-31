@@ -20,6 +20,7 @@ import { firesRoutes } from './fires.routes';
 import { usersRoutes } from './users.routes';
 import { communityRoutes } from './community.routes';
 import { settingsRoutes } from './settings.routes';
+import { warsRoutes } from './wars.route';
 
 export const routes = Router();
 
@@ -52,3 +53,4 @@ routes.use('/fires', firesRoutes); // fires on land seen by satellite (NASA FIRM
 routes.use('/users', usersRoutes); // the team's accounts and roles (admins only)
 routes.use('/community', communityRoutes); // map makers: accounts, their maps, the gallery
 routes.use('/settings', settingsRoutes); // the site's settings, e.g. email (admins only)
+routes.use('/wars', warsRoutes); // War Room: a special page for one war, its developments and events

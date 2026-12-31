@@ -1,0 +1,1107 @@
+/* ---------- War Room: the button in the top bars, the Major popup, and the /war/<slug> page ---------- */
+
+/* The red "War Room" button (one per war going on) */
+.war-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.war-link:hover {
+  background: var(--red-dark);
+}
+/* The top bars colour their links: the button keeps white text */
+a.war-link.war-link,
+a.war-link.war-link:hover {
+  color: #ffffff;
+  opacity: 1;
+  text-decoration: none;
+}
+a.war-link.war-link-menu,
+a.war-link.war-link-menu:hover {
+  color: var(--red-dark);
+}
+.war-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.war-link[aria-current='page'] {
+  box-shadow: 0 0 0 3px var(--red-soft);
+}
+.war-link-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: war-blink 1.6s ease-in-out infinite;
+}
+@keyframes war-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* In a phone menu: a row like the other links, with the red dot */
+.war-link.war-link-menu {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red-dark);
+}
+.war-link.war-link-menu .war-link-dot {
+  background: var(--red);
+}
+
+/* ---------- The Major popup, inside the map (main map and War Room) ---------- */
+
+.war-popup {
+  position: absolute;
+  z-index: 6;
+  left: 12px;
+  top: 64px; /* under the timeline bar (main map) and the day label (War Room) */
+  width: 360px;
+  max-width: calc(100% - 24px);
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(29, 35, 41, 0.28);
+  overflow: hidden;
+  color: var(--ink);
+  animation: war-pop-in 0.3s ease-out;
+}
+@keyframes war-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.war-popup-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.war-popup[dir='rtl'] .war-popup-strip {
+  padding: 8px 16px 8px 8px;
+}
+.war-popup-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.war-popup-when {
+  flex: 1;
+}
+.war-popup-x {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.war-popup-x:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.war-popup-body {
+  padding: 12px 16px 16px;
+}
+.war-popup-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.war-popup-war {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.war-popup-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.war-popup-main,
+.war-popup-second {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.war-popup-main {
+  flex: 1;
+  border: 0;
+  background: var(--red);
+  color: #ffffff;
+  font-weight: 600;
+}
+.war-popup-main:hover {
+  background: var(--red-dark);
+}
+.war-popup-second {
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: var(--ink);
+}
+.war-popup-x:focus-visible,
+.war-popup-main:focus-visible,
+.war-popup-second:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* The main map has the timeline bar at the top-left: the popup goes under it */
+.map-area .war-popup {
+  top: 70px;
+}
+@media (max-width: 760px) {
+  .map-area .war-popup {
+    top: 64px;
+    left: 10px;
+    right: 56px; /* the zoom buttons stay free */
+    width: auto;
+  }
+}
+/* Phones: the search and the countries float over the map, the timeline bar under them */
+@media (max-width: 600px) {
+  .map-area .war-popup {
+    top: 166px;
+  }
+}
+
+/* ---------- The page ---------- */
+
+.war-page {
+  min-height: 100%;
+  background: #f4f5f6;
+  color: var(--ink);
+}
+.war-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'situation' 'map' 'devs' 'days';
+  gap: 20px;
+}
+.war-situation {
+  grid-area: situation;
+}
+.war-map-card {
+  grid-area: map;
+}
+.war-devs {
+  grid-area: devs;
+}
+.war-days {
+  grid-area: days;
+}
+.war-message {
+  margin: 40px 0 0;
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+.war-message.bad {
+  color: var(--red-dark);
+}
+.war-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.war-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The dark band: the war's name and the day counter */
+.war-head {
+  background: #1d2329;
+  color: #ffffff;
+}
+.war-head-in {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px 40px;
+}
+.war-head-text {
+  flex: 999 1 460px;
+  min-width: 0;
+}
+.war-live {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #f2a3ae;
+}
+.war-live.over {
+  color: #b9c2c8;
+}
+.war-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff4d63;
+  animation: war-blink 1.6s ease-in-out infinite;
+}
+.war-head h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.war-sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: #b9c2c8;
+}
+.war-head-side {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+}
+.war-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.war-day span {
+  font-size: 13px;
+  color: #b9c2c8;
+}
+.war-day strong {
+  font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  font-weight: 700;
+  font-size: clamp(64px, 8vw, 96px);
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+}
+.war-head-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.war-btn-dark {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #5b6670;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.war-btn-dark:hover {
+  border-color: #b9c2c8;
+}
+.war-btn-light {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.war-lang {
+  display: flex;
+  border: 1px solid #5b6670;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.war-lang a {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.war-lang a[aria-current='true'] {
+  background: #ffffff;
+  color: var(--ink);
+}
+.war-btn-dark:focus-visible,
+.war-lang a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Situation and numbers */
+.war-situation {
+  padding: 20px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+}
+.war-situation-text {
+  flex: 999 1 460px;
+  min-width: 0;
+}
+.war-situation h2 {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--red);
+}
+.war-situation p {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.war-stats {
+  flex: 1 1 420px;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+.war-stats div {
+  padding: 4px 16px;
+  border-inline-start: 1px solid var(--line);
+}
+.war-stats dt {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+.war-stats dd {
+  margin: 4px 0 0;
+  font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  font-weight: 700;
+  font-size: 34px;
+}
+.war-stats dd.red {
+  color: var(--red);
+}
+
+/* Map + developments */
+.war-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: stretch;
+}
+.war-map-card {
+  flex: 999 1 600px;
+  min-width: 0;
+  min-height: 560px;
+  position: relative;
+  overflow: hidden;
+}
+/* Two classes, so it beats MapLibre's own ".maplibregl-map { position: relative }" (else the map is 0 px tall) */
+.war-map-card .war-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.war-map-error {
+  position: absolute;
+  inset: auto 16px 64px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #ffffff;
+  border-radius: 8px;
+  color: var(--red-dark);
+}
+.war-map-day {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.war-map-day button {
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.war-legend {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.war-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.war-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.war-legend-base {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #1f5fa8;
+}
+/* Arabic too: these stay on the left, because the map's zoom buttons and credits are on the right */
+
+.war-devs {
+  flex: 1 1 360px;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  max-height: 680px;
+}
+.war-devs-head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.war-filter {
+  display: flex;
+  gap: 6px;
+}
+.war-filter button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.war-filter button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+}
+.war-devs-list {
+  padding: 0 20px 16px;
+  overflow-y: auto;
+}
+.war-empty {
+  margin: 20px 0;
+  color: var(--ink-muted);
+}
+.war-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.war-group::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.war-dev {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f2f4;
+}
+.war-dev time {
+  padding-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.war-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--red-soft);
+  color: var(--red-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+.war-dev-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: start;
+}
+button.war-dev-title {
+  cursor: pointer;
+}
+button.war-dev-title:hover {
+  text-decoration: underline;
+}
+.war-dev.major .war-dev-title {
+  font-weight: 600;
+}
+.war-dev-details {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+.war-dev-map {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.war-dev-map:hover {
+  text-decoration: underline;
+}
+.war-filter button:focus-visible,
+.war-dev-title:focus-visible,
+.war-dev-map:focus-visible,
+.war-map-day button:focus-visible,
+.war-bar:focus-visible {
+  outline: 2px solid #1f5fa8;
+  outline-offset: 2px;
+}
+
+/* Day by day */
+.war-days {
+  padding: 18px 24px 16px;
+}
+.war-days-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.war-days-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.war-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 96px;
+}
+.war-bar {
+  flex: 1 1 0;
+  min-width: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  background: #9aa3ab;
+  cursor: pointer;
+}
+.war-bar:hover {
+  background: #6b757e;
+}
+.war-bar.after {
+  background: #dde1e5;
+}
+.war-bar.on {
+  background: var(--red);
+}
+.war-bars-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 760px) {
+  .war-main {
+    padding: 14px 12px 32px;
+    gap: 14px;
+  }
+  .war-head-in {
+    padding: 20px 16px;
+  }
+  .war-head-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .war-situation {
+    padding: 16px;
+  }
+  .war-stats div {
+    padding: 4px 10px;
+  }
+  .war-map-card {
+    min-height: 420px;
+  }
+  .war-devs {
+    max-height: none;
+  }
+  .war-days {
+    padding: 16px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .war-link-dot,
+  .war-live-dot,
+  .war-popup {
+    animation: none;
+  }
+}
+
+/* The top bars: the War Room button sits before the page links; on narrow screens it moves into the menu */
+.top-war,
+.sh-war {
+  display: flex;
+  gap: 6px;
+}
+.top-war:empty,
+.sh-war:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  .top-war {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  .sh-war {
+    display: none;
+  }
+}
+
+/* ---------- Admin → War Room ---------- */
+.war-adm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.war-adm-title {
+  flex: 1 1 260px;
+}
+.war-adm-title h2 {
+  margin: 0;
+}
+.war-adm-title p {
+  margin: 4px 0 0;
+}
+.war-adm-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.war-adm-pick select {
+  min-width: 220px;
+}
+.war-adm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+  max-width: 1280px;
+}
+.sec .war-adm-grid .card {
+  max-width: none;
+}
+.war-adm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.war-adm-side textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.war-adm-row {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.war-adm-grow {
+  flex: 1 1 280px;
+}
+.war-adm-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.war-adm-inline input,
+.sec .card .war-adm-inline input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.war-adm-importance {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex: 0 1 240px;
+}
+.war-adm-importance legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.war-adm-seg {
+  display: flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.war-adm-seg label {
+  flex: 1;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sec .card .war-adm-seg label.on {
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+}
+.sec .card .war-adm-seg label.on.major {
+  background: var(--red);
+}
+.war-adm-seg input,
+.sec .card .war-adm-seg input {
+  width: auto;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: currentColor;
+}
+.war-adm-seg label:focus-within {
+  outline: 2px solid #1f5fa8;
+  outline-offset: -2px;
+}
+.war-adm-major-hint {
+  margin: -6px 0 0;
+  color: var(--red-dark);
+}
+.war-adm-count {
+  align-self: flex-end;
+}
+.war-adm-count.long {
+  color: var(--red-dark);
+}
+.war-adm-arabic {
+  align-self: flex-start;
+}
+.war-adm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.war-adm-list li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f2f4;
+  font-size: 14px;
+}
+.war-adm-list li:last-child {
+  border-bottom: 0;
+}
+.war-adm-list li.editing {
+  background: var(--red-soft);
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+.war-adm-time {
+  color: var(--ink-muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+.war-adm-actions {
+  grid-column: 2;
+  display: flex;
+  gap: 6px;
+}
+.war-adm-list .war-tag {
+  margin: 0 4px 0 0;
+}
+.war-adm-note {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #ecd9ae;
+  border-radius: 12px;
+  background: #fbf1dc;
+  color: #5a3d06;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.war-adm-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.war-adm-slug {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.war-adm-slug input {
+  flex: 1;
+}
+@media (max-width: 1100px) {
+  .war-adm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: the War Room button is the first chip of the country row under the search */
+.war-link.war-link-chip {
+  flex: none;
+  min-height: 36px;
+  border-radius: 18px;
+  box-shadow: 0 2px 8px rgba(16, 24, 32, 0.14);
+}
+
+/* ---------- Computers: the whole War Room on one screen ----------
+   The map on the left with the day strip under it; the situation and the developments on the right.
+   Only the developments list scrolls. Phones and short windows keep the page that scrolls (above). */
+@media (min-width: 1000px) and (min-height: 620px) {
+  .war-page {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .war-page > .site-head {
+    position: static;
+    flex: none;
+  }
+  .war-head {
+    flex: none;
+  }
+  .war-head-in {
+    padding: 12px 24px;
+    align-items: center;
+    gap: 12px 32px;
+  }
+  .war-live {
+    margin: 0 0 2px;
+    font-size: 13px;
+  }
+  .war-head h1 {
+    font-size: 26px;
+  }
+  .war-sub {
+    display: none;
+  }
+  .war-head-side {
+    align-items: center;
+    gap: 20px;
+  }
+  .war-day {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .war-day strong {
+    font-size: 48px;
+    line-height: 1;
+  }
+  .war-head-btns {
+    flex-direction: row;
+  }
+  .war-btn-dark,
+  .war-lang a {
+    min-height: 36px;
+  }
+
+  .war-main {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 24px;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'map situation'
+      'map devs'
+      'days devs';
+  }
+  .war-card h2 {
+    font-size: 16px;
+  }
+  .war-map-card {
+    min-height: 0;
+  }
+
+  .war-situation {
+    display: block;
+    padding: 14px 16px;
+  }
+  .war-situation h2 {
+    font-size: 13px;
+  }
+  .war-situation p {
+    max-height: 6.6em; /* about 4 lines; a longer summary scrolls inside */
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .war-stats {
+    margin-top: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  }
+  .war-stats div {
+    padding: 2px 8px;
+  }
+  .war-stats div:first-child {
+    padding-inline-start: 0;
+    border: 0;
+  }
+  .war-stats dt {
+    font-size: 11px;
+  }
+  .war-stats dd {
+    margin-top: 2px;
+    font-size: 22px;
+  }
+
+  .war-devs {
+    max-height: none;
+    min-height: 0;
+  }
+  .war-devs-head {
+    padding: 12px 16px;
+  }
+  .war-devs-list {
+    flex: 1;
+    min-height: 0;
+    padding: 0 16px 12px;
+  }
+  .war-dev {
+    padding: 10px 0;
+  }
+  .war-dev-title {
+    font-size: 14px;
+  }
+
+  .war-days {
+    padding: 10px 16px 8px;
+  }
+  .war-days-head {
+    margin-bottom: 6px;
+  }
+  .war-days-head p {
+    font-size: 12px;
+  }
+  .war-bars {
+    height: 52px;
+  }
+  .war-bars-foot {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+}
+
+/* War Room map: the popup leaves the zoom buttons on the right free */
+.war-map-card .war-popup {
+  max-width: calc(100% - 68px);
+}
+
+/* Admin: "Pop up on the maps for" under Importance, and its note in the list */
+.war-adm-popup select {
+  max-width: 260px;
+}
+.war-adm-popup-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}

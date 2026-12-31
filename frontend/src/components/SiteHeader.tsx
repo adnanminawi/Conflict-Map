@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import WarRoomLink from './WarRoomLink'
 
 interface Props {
   ar?: boolean // the page is in Arabic: the links are too
@@ -6,6 +7,7 @@ interface Props {
   section?: { label: string; href: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void } // e.g. "Map makers" on the community pages
   children?: ReactNode // the page's own buttons on the right (community: My maps, Log in…)
   menu?: ReactNode // more links for the phone menu, where the page's own buttons do not all fit
+  warCurrent?: string // on a War Room page: its slug, so its button shows as the current page
 }
 
 const TEXT = {
@@ -15,7 +17,7 @@ const TEXT = {
 
 // The bar at the top of the site's other pages (About, an article, the community), like the map page's:
 // the name, the main pages, the language, and the page's own buttons. Phones: the pages are in a menu.
-export default function SiteHeader({ ar = false, langLink, section, children, menu }: Props) {
+export default function SiteHeader({ ar = false, langLink, section, children, menu, warCurrent }: Props) {
   const t = ar ? TEXT.ar : TEXT.en
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLElement>(null)
@@ -74,6 +76,9 @@ export default function SiteHeader({ ar = false, langLink, section, children, me
         {links}
       </nav>
       <span className="sh-gap" />
+      <span className="sh-war">
+        <WarRoomLink ar={ar} current={warCurrent} />
+      </span>
       {children && <div className="sh-own">{children}</div>}
       {langLink && (
         <a className="top-lang sh-lang" href={langLink.href} lang={langLink.lang}>
@@ -88,6 +93,7 @@ export default function SiteHeader({ ar = false, langLink, section, children, me
       {open && (
         <nav className="sh-menu" aria-label={ar ? 'الصفحات' : 'Pages'} onClick={() => setOpen(false)}>
           {menu && <div className="sh-menu-own">{menu}</div>}
+          <WarRoomLink ar={ar} current={warCurrent} className="war-link-menu" />
           {links}
           {langLink && (
             <a className="sh-link" href={langLink.href} lang={langLink.lang}>
