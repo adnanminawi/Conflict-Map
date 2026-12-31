@@ -49,6 +49,7 @@ export interface AdminEvent {
   image_id: number | null;
   source: string | null;
   checked: boolean;
+  war_id: number | null; // the War Room it belongs to (null = none)
 }
 
 // What the admin's "Card" form sends (PUT /api/events/:id/card)
