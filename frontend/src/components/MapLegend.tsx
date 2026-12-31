@@ -21,7 +21,7 @@ interface Props {
   visible: Visible
   onToggle: (category: Category) => void
   counts: Partial<Record<Category, number>> // how many of each the selected country has (0 or missing = no row)
-  typeIcons: Partial<Record<Category, number>> // a type whose bases mostly use an icon of their own (a flag…): its icon id
+  typeIcons: Partial<Record<Category, number[]>> // the pictures each type uses in this country, most used first (icon ids, 0 = the usual icon)
   onShowAll: () => void // switch every type back on
 }
 
@@ -40,6 +40,8 @@ const TYPES: { category: Category; label: string; icon?: string }[] = [
   { category: 'fighting', label: 'Fighting', icon: fightingIcon },
   { category: 'explosion', label: 'Explosions', icon: explosionIcon },
 ]
+
+const MAX_ICONS = 4 // a type with more pictures than this shows its most used ones
 
 // The mark for a type with no picture: strikes are pins on the map (a small red pin here),
 // fire hotspots are the glowing red dot.
@@ -137,8 +139,12 @@ export default function MapLegend({
                   <label key={t.category} className={visible[t.category] ? 'map-key-row' : 'map-key-row off'}>
                     <input type="checkbox" checked={visible[t.category]} onChange={() => onToggle(t.category)} />
                     {t.icon ? (
-                      // The icon the map uses for this type here: its own (a flag from the KMZ) or the usual one
-                      <img className="map-key-icon" src={typeIcons[t.category] ? iconUrl(typeIcons[t.category]!) : t.icon} alt="" />
+                      // The icons the map uses for this type here: its own (flags from the KMZ) and/or the usual one
+                      <span className="map-key-icons">
+                        {(typeIcons[t.category] ?? [0]).slice(0, MAX_ICONS).map((id) => (
+                          <img key={id} className="map-key-icon" src={id > 0 ? iconUrl(id) : t.icon} alt="" />
+                        ))}
+                      </span>
                     ) : (
                       <LegendMark category={t.category} />
                     )}

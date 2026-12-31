@@ -25,14 +25,6 @@ interface Props {
 
 const MAX_HITS = 8
 
-// "just now", "2 min ago", "1 h ago"
-function agoText(ms: number) {
-  const min = Math.floor((Date.now() - ms) / 60_000)
-  if (min < 1) return 'just now'
-  if (min < 60) return `${min} min ago`
-  return `${Math.floor(min / 60)} h ago`
-}
-
 const has = (text: string | null | undefined, q: string) => !!text && text.toLowerCase().includes(q)
 
 // The bar at the top of the map page: the name, the country, a search, "Live", and the other pages.
@@ -43,14 +35,8 @@ export default function TopBar(props: Props) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [, tick] = useState(0) // "2 min ago" moves on by itself
   const inputRef = useRef<HTMLInputElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 30_000)
-    return () => clearInterval(id)
-  }, [])
 
   // "/" jumps to the search, as the hint in the box says (not while typing somewhere else)
   useEffect(() => {
@@ -225,7 +211,6 @@ export default function TopBar(props: Props) {
         <span className="top-live" title={new Date(updatedAt).toLocaleTimeString()}>
           <span className="top-live-dot" aria-hidden="true" />
           <strong>Live</strong>
-          <span className="top-live-ago">· updated {agoText(updatedAt)}</span>
         </span>
       )}
 

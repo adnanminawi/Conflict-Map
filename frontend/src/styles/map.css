@@ -760,6 +760,12 @@
 }
 
 /* The same picture as on the map */
+/* A type's icons in this country, side by side (e.g. two flags) */
+.map-key-icons {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
 .map-key-icon {
   flex: none;
   width: 18px;
@@ -792,7 +798,7 @@
 }
 
 /* A type switched off steps back, like a hidden layer */
-.map-key-row.off .map-key-icon,
+.map-key-row.off .map-key-icons,
 .map-key-row.off .map-key-dot,
 .map-key-row.off .map-key-label {
   opacity: 0.45;

@@ -797,8 +797,8 @@ export default function MapPage() {
       if (icon === 'fighting' || icon === 'explosion') addOne(icon)
     }
   }
-  // The picture each base type uses most in the selected country: an icon of its own from a KMZ (a flag…),
-  // or the usual type icon. The map key shows that one, so the key looks like the map.
+  // The pictures each base type uses in the selected country, most used first: icons of its own from a KMZ (flags…),
+  // and 0 = the usual type icon. The map key shows the same pictures, so the key looks like the map.
   const iconCounts: Record<string, Map<number, number>> = {} // type → (icon id → how many bases; 0 = the type icon)
   for (const l of locations) {
     if (!inCountry(l.country_code, country)) continue
@@ -806,10 +806,9 @@ export default function MapPage() {
     const id = l.icon_id ?? 0
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
-  const typeIcons: Partial<Record<Category, number>> = {} // only the types whose most-used picture is an icon of their own
+  const typeIcons: Partial<Record<Category, number[]>> = {} // type → its pictures (icon ids, 0 = the usual icon)
   if (country !== ALL) for (const [type, counts] of Object.entries(iconCounts)) {
-    const [topId] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
-    if (topId > 0) typeIcons[type as Category] = topId
+    typeIcons[type as Category] = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id)
   }
 
   // The newest frontline date of the selected country, e.g. "21 November 2026"
@@ -978,7 +977,8 @@ export default function MapPage() {
             <HistoryPanel stories={stories} loading={storyLoading} error={storyError} onOpen={openStoryById} onClose={() => changeView('map')} />
           ))}
 
-        {!historyMode && <MapLegend
+        {/* The map key: only once a country is chosen (it shows that country's sides and icons) */}
+        {!historyMode && country !== ALL && <MapLegend
           sides={legendSides}
           allCountries={country === ALL}
           hiddenSides={hiddenSides}

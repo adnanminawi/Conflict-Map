@@ -330,12 +330,6 @@
 }
 
 /* Narrower computers: drop what can go, in this order */
-@media (max-width: 1180px) {
-  .top-live-ago {
-    display: none;
-  }
-}
-
 @media (max-width: 1020px) and (min-width: 601px) {
   .top-name span,
   .top-search kbd {
