@@ -19,6 +19,8 @@ export interface PreviewFolder {
   systems: { linked: number; missing: Record<string, number> }
   countries: Record<string, number> // pins per country, e.g. { YE: 40, SA: 1 }
   layerName: string // every folder is a layer without a side
+  groupName: string // bases: their group in the map key (the folder's own name)
+  civilian: boolean // the folder (or a parent) says civilian: every pin gets typeCode (Civilian site), whatever its name or icon
 }
 
 export interface MapImportPreview {
@@ -33,11 +35,12 @@ export interface FolderChoice {
   typeCode?: string
   fileCountry?: boolean
   layerName?: string
+  groupName?: string // bases: their group in the map key ("" = none: they show under their type)
   eventTypeId?: number | null
 }
 
 export interface MapImportResult {
-  bases: { saved: number; duplicates: number; linked: number; missing: Record<string, number>; byType: Record<string, number> }
+  bases: { saved: number; duplicates: number; regrouped: number; linked: number; missing: Record<string, number>; byType: Record<string, number> }
   layers: { name: string; replaced: boolean; areas: number; lines: number; icons: number }[]
   events: { saved: number; duplicates: number }
   skipped: number

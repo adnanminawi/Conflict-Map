@@ -15,9 +15,12 @@ import {
   ALL,
   ALL_VISIBLE,
   ALERTS_COUNTRY,
+  baseGroupName,
+  baseGroups,
   countryBox,
   countryName,
   findCountries,
+  groupKey,
   inCountry,
   keepShape,
   sidesInCountry,
@@ -126,6 +129,7 @@ export default function MapPage() {
   const measureRef = useRef<MeasureControl | null>(null)
   const [hiddenSides, setHiddenSides] = useState<number[]>([]) // side ids switched off (reset when the country changes)
   const [hiddenLayers, setHiddenLayers] = useState<string[]>([]) // layer names switched off in the map key (reset too)
+  const [hiddenGroups, setHiddenGroups] = useState<string[]>([]) // rows of bases switched off in the map key (groupKey, reset too)
   const [placed, setPlaced] = useState<PlacedWeapon[]>([]) // weapons the visitor put on the map (gone after a refresh)
   const [placing, setPlacing] = useState<Weapon | null>(null) // chosen in the panel, waiting for a click on the map
   const justPlacedId = useRef<number | undefined>(undefined) // the weapon whose ring should grow when drawn
@@ -311,11 +315,17 @@ export default function MapPage() {
     // In history mode the live map steps aside: no bases, events, frontlines or alerts
     const shown = historyMode
       ? []
-      : locations.filter((l) => l.id !== hiddenItem.location && visible[l.type_code as Category] !== false && inCountry(l.country_code, country))
+      : locations.filter(
+          (l) =>
+            l.id !== hiddenItem.location &&
+            visible[l.type_code as Category] !== false &&
+            inCountry(l.country_code, country) &&
+            !hiddenGroups.includes(groupKey(baseGroupName(l))),
+        )
     // Air defence sites show their system in the popup, e.g. "Iron Dome · 70 km"
     const systems = new Map(defenceWeapons.map((w) => [w.id, `${w.name} · ${w.range_km.toLocaleString()} km`]))
     showLocations(map, shown, systems) // grouped only when the Group button is on
-  }, [map, locations, visible, country, hiddenItem.location, weapons, historyMode])
+  }, [map, locations, visible, country, hiddenItem.location, weapons, historyMode, hiddenGroups])
 
   // Reach from the border of the selected country: one ring per distance its weapons reach
   useEffect(() => {
@@ -594,6 +604,7 @@ export default function MapPage() {
     setSiteRangeId(null)
     setHiddenSides([]) // each country starts with all its sides shown
     setHiddenLayers([]) // and all its layers
+    setHiddenGroups([]) // and all its bases
     if (!map) return
     if (code === ALL) {
       map.flyTo({ center: START_CENTER, zoom: START_ZOOM })
@@ -797,19 +808,10 @@ export default function MapPage() {
       if (icon === 'fighting' || icon === 'explosion') addOne(icon)
     }
   }
-  // The pictures each base type uses in the selected country, most used first: icons of its own from a KMZ (flags…),
-  // and 0 = the usual type icon. The map key shows the same pictures, so the key looks like the map.
-  const iconCounts: Record<string, Map<number, number>> = {} // type → (icon id → how many bases; 0 = the type icon)
-  for (const l of locations) {
-    if (!inCountry(l.country_code, country)) continue
-    const counts = (iconCounts[l.type_code] ??= new Map())
-    const id = l.icon_id ?? 0
-    counts.set(id, (counts.get(id) ?? 0) + 1)
-  }
-  const typeIcons: Partial<Record<Category, number[]>> = {} // type → its pictures (icon ids, 0 = the usual icon)
-  if (country !== ALL) for (const [type, counts] of Object.entries(iconCounts)) {
-    typeIcons[type as Category] = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id)
-  }
+  // The map key's rows of bases in the selected country: one per imported folder (bases with no group: one per type),
+  // each with the picture the map uses most for it, so the key looks like the map.
+  // One picture only: a KMZ often holds the same icon as several files (other sizes / colors), which looked like copies.
+  const legendGroups = country === ALL ? [] : baseGroups(locations, country, 1)
 
   // The newest frontline date of the selected country, e.g. "21 November 2026"
   const frontlineDate = shownLayers
@@ -989,8 +991,13 @@ export default function MapPage() {
           visible={visible}
           onToggle={toggle}
           counts={typeCounts}
-          typeIcons={typeIcons}
-          onShowAll={() => setVisible(ALL_VISIBLE)}
+          groups={legendGroups}
+          hiddenGroups={hiddenGroups}
+          onToggleGroup={(key) => setHiddenGroups((hidden) => (hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]))}
+          onShowAll={() => {
+            setVisible(ALL_VISIBLE)
+            setHiddenGroups([])
+          }}
         />}
 
         {/* The "Bottom of the map" ads. Not in history mode: the story's time bar is there. */}
