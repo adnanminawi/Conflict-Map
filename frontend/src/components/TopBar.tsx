@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ALL, countryName } from '../map/filters'
 import type { MapEvent, MapLocation, OrbatUnit } from '../types'
+import WarRoomLink from './WarRoomLink'
 
 // One thing the search can find
 export type SearchHit =
@@ -228,6 +229,10 @@ export default function TopBar(props: Props) {
         </span>
       )}
 
+      <span className="top-war">
+        <WarRoomLink />
+      </span>
+
       <nav className="top-links" aria-label="Pages">
         {links}
       </nav>
@@ -249,6 +254,7 @@ export default function TopBar(props: Props) {
       </button>
       {menuOpen && (
         <nav className="top-menu" aria-label="Pages" onClick={() => setMenuOpen(false)}>
+          <WarRoomLink className="war-link-menu" />
           {links}
           <a className="top-link" href="/about">
             About
@@ -259,6 +265,7 @@ export default function TopBar(props: Props) {
         </nav>
       )}
       <div className="top-chips" role="group" aria-label="Country">
+        <WarRoomLink className="war-link-chip" />
         {[ALL, ...countries].map((code) => (
           <button
             key={code}

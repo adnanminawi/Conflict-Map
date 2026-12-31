@@ -4,6 +4,8 @@
 // A new event's unsaved form is kept in the browser, so a reload or a closed tab loses nothing.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createEvent, updateEvent, updateEventStatus } from '../../api/admin'
+import { fetchWars, setEventWar } from '../../api/wars'
+import type { War } from '../../types/wars'
 import { getErrorMessage, isUnauthorized } from '../../api/client'
 import type { AdminEvent, EventStatus, EventType } from '../../types'
 import CountrySelect from '../CountrySelect'
@@ -42,10 +44,11 @@ interface Draft {
   when: string
   status: EventStatus
   description: string
+  warId?: string // the War Room it belongs to ('' = none). Optional: drafts saved before it existed have none
 }
 
 function blank(): Draft {
-  return { title: '', typeId: '', point: null, country: '', when: toInput(new Date()), status: 'unverified', description: '' }
+  return { title: '', typeId: '', point: null, country: '', when: toInput(new Date()), status: 'unverified', description: '', warId: '' }
 }
 
 function fromEvent(e: AdminEvent, types: EventType[]): Draft {
@@ -57,6 +60,7 @@ function fromEvent(e: AdminEvent, types: EventType[]): Draft {
     when: toInput(new Date(e.occurred_at)),
     status: e.status,
     description: e.description ?? '',
+    warId: e.war_id ? String(e.war_id) : '',
   }
 }
 
@@ -91,6 +95,13 @@ export default function EventEditor(props: Props) {
   const [draftAt, setDraftAt] = useState<number | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const [original, setOriginal] = useState(() => JSON.stringify(d))
+  const [wars, setWars] = useState<War[]>([]) // War Room: the wars an event can belong to
+
+  useEffect(() => {
+    fetchWars()
+      .then((list) => setWars(list))
+      .catch(() => {}) // the form works without it (no War Room field)
+  }, [])
 
   // Another event opened in the same panel: start from it
   useEffect(() => {
@@ -203,6 +214,9 @@ export default function EventEditor(props: Props) {
         await updateEvent(id, input)
         if (d.status !== event.status) await updateEventStatus(id, d.status)
       }
+      // War Room: put it in the chosen war, or take it out (only when that changed)
+      const warId = d.warId ? Number(d.warId) : null
+      if (warId !== (event?.war_id ?? null)) await setEventWar(id, warId)
       const type = types.find((t) => t.id === input.event_type_id)
       const saved: AdminEvent = {
         ...(event ?? { created_by_username: 'you', image_id: null, source: null, checked: false }),
@@ -216,10 +230,11 @@ export default function EventEditor(props: Props) {
         country_code: input.country_code,
         lat: input.lat,
         lng: input.lng,
+        war_id: warId,
       }
       setOriginal(JSON.stringify(d))
       if (isNew) {
-        const fresh = { ...blank(), typeId: typeId, status: d.status } // the next one is often the same kind
+        const fresh = { ...blank(), typeId: typeId, status: d.status, warId: d.warId } // the next one is often the same kind (and the same war)
         setD(fresh)
         setOriginal(JSON.stringify(fresh))
         setWhereText('')
@@ -433,6 +448,25 @@ export default function EventEditor(props: Props) {
             </div>
             <span className="help">{statusHelp}</span>
           </div>
+          {wars.length > 0 && (
+            <label className="ev-field">
+              <span>
+                War Room <span className="help">· optional</span>
+              </span>
+              <select value={d.warId ?? ''} onChange={(e) => set('warId', e.target.value)}>
+                <option value="">None</option>
+                {wars
+                  .filter((w) => !w.ended_on || String(w.id) === d.warId)
+                  .map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.title}
+                      {w.ended_on ? ' (ended)' : ''}
+                    </option>
+                  ))}
+              </select>
+              <span className="help">The event also shows on that war's page. It stays on the main map.</span>
+            </label>
+          )}
           <label className="ev-field">
             <span>
               Description <span className="help">· optional</span>

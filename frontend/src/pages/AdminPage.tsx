@@ -17,6 +17,7 @@ import AdsAdmin from '../components/AdsAdmin'
 import OrbatAdmin from '../components/OrbatAdmin'
 import CommunityAdmin from '../components/CommunityAdmin'
 import EmailSettingsPanel from '../components/EmailSettings'
+import WarAdmin from '../components/WarAdmin'
 import Dashboard from '../components/admin/Dashboard'
 import ReviewQueue from '../components/admin/ReviewQueue'
 import CommandPalette, { type Command } from '../components/admin/CommandPalette'
@@ -32,6 +33,7 @@ type Tab =
   | 'import'
   | 'weapons'
   | 'news'
+  | 'war'
   | 'articles'
   | 'history'
   | 'orbat'
@@ -54,6 +56,7 @@ const TABS: { tab: Tab; label: string; min: Role; group: Group; hash: string; ic
   { tab: 'weapons', label: 'Weapons', min: 'editor', group: 'Map', hash: 'weapons', icon: <path d="M14 4l6 6-9 9H5v-6zM12 6l6 6" /> },
   { tab: 'history', label: 'History', min: 'editor', group: 'Map', hash: 'history', icon: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /> },
   { tab: 'import', label: 'Import map', min: 'editor', group: 'Map', hash: 'import', icon: <path d="M12 4v11M7 10l5 5 5-5M4 20h16" /> },
+  { tab: 'war', label: 'War Room', min: 'editor', group: 'Publish', hash: 'war-room', icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" /> },
   { tab: 'news', label: 'News', min: 'writer', group: 'Publish', hash: 'news', icon: <path d="M5 4h11v16H6a1 1 0 0 1-1-1zM16 8h3v11a1 1 0 0 1-1 1h-2M8 8h5M8 12h5M8 16h3" /> },
   { tab: 'articles', label: 'Articles', min: 'writer', group: 'Publish', hash: 'articles', icon: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /> },
   { tab: 'community', label: 'Community', min: 'editor', group: 'Publish', hash: 'community', icon: <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3" /> },
@@ -272,6 +275,7 @@ export default function AdminPage() {
           {tab === 'frontlines' && <LayerImport onLoggedOut={handleLogout} />}
           {tab === 'import' && <MapImport onLoggedOut={handleLogout} />}
           {tab === 'weapons' && <WeaponsAdmin onLoggedOut={handleLogout} />}
+          {tab === 'war' && <WarAdmin role={role} onLoggedOut={handleLogout} />}
           {tab === 'news' && <NewsAdmin onLoggedOut={handleLogout} />}
           {tab === 'articles' && <ArticlesAdmin onLoggedOut={handleLogout} />}
           {tab === 'history' && <HistoryAdmin onLoggedOut={handleLogout} />}

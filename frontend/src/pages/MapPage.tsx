@@ -27,6 +27,8 @@ import {
 } from '../map/filters'
 import MapLegend from '../components/MapLegend'
 import TimelineBar from '../components/TimelineBar'
+import WarPopup from '../components/WarPopup'
+import { useActiveWars } from '../hooks/useActiveWars'
 import Sidebar, { type View } from '../components/Sidebar'
 import EventsFeed from '../components/EventsFeed'
 import TopBar, { type SearchHit } from '../components/TopBar'
@@ -146,6 +148,7 @@ export default function MapPage() {
   // The page open in the side panel: Map, Events, News or Weapon reach
   // ("Weapon reach" shows the weapons and air defence boxes; leaving it clears what they drew)
   const [view, setView] = useState<View>(START.story || START.history ? 'history' : START.articles ? 'articles' : 'map')
+  const activeWars = useActiveWars() // War Room: the wars going on (for the Major popup)
 
   const [newsSeenAt, setNewsSeenAt] = useState(() => Date.now()) // "new" = arrived after this time
   const [defenceId, setDefenceId] = useState<number | null>(null) // the air defence system whose coverage is shown
@@ -955,6 +958,9 @@ export default function MapPage() {
         <div ref={containerRef} className="map" />
 
         {status && !historyMode && <div className="map-panel status">{status}</div>}
+
+        {/* War Room: a Major development of a war going on pops up here once per visitor */}
+        {!historyMode && <WarPopup wars={activeWars} onShow={(lng, lat) => map?.flyTo({ center: [lng, lat], zoom: 8 })} showWarLink />}
 
         {/* History mode: the open story, or the list of stories to choose from, over the map */}
         {historyMode &&
