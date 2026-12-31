@@ -50,8 +50,6 @@ const TEXT = {
     notFound: 'This war does not exist.',
     error: 'Could not load the War Room. Try again in a moment.',
     noMapKey: 'The map is not set up (VITE_MAPTILER_KEY).',
-    legendEvent: 'Event',
-    legendBase: 'Bases in the countries at war',
     timeOf: (city: string) => `${city} time`,
   },
   ar: {
@@ -83,8 +81,6 @@ const TEXT = {
     notFound: 'هذه الحرب غير موجودة.',
     error: 'تعذر تحميل غرفة الحرب. حاول بعد قليل.',
     noMapKey: 'الخريطة غير مهيأة.',
-    legendEvent: 'حدث',
-    legendBase: 'القواعد في الدول المشاركة',
     timeOf: (city: string) => `بتوقيت ${city}`,
   },
 }
@@ -375,16 +371,6 @@ export default function WarPage({ slug }: { slug: string }) {
             )}
           </div>
           <WarPopup wars={activeWars.filter((w) => w.slug === slug)} ar={ar} onShow={showOnMap} />
-          <div className="war-legend">
-            <span>
-              <i className="war-legend-dot" aria-hidden="true" />
-              {t.legendEvent}
-            </span>
-            <span>
-              <i className="war-legend-base" aria-hidden="true" />
-              {t.legendBase}
-            </span>
-          </div>
         </section>
 
         <section className="war-card war-devs" aria-label={t.developments}>
