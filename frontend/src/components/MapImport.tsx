@@ -130,6 +130,8 @@ export default function MapImport({ onLoggedOut }: Props) {
           // A file with no folders: its shapes are named after the file ("Russian control UA"), not "(no folder)"
           layerName: f.layerName === NO_FOLDER ? file.name.replace(/\.km[lz]$/i, '').trim().slice(0, 150) || f.layerName : f.layerName,
           eventTypeId: null,
+          // Bases: each folder is its own group in the map key, named like the folder (a file with no folders: the file's name)
+          groupName: f.layerName === NO_FOLDER ? file.name.replace(/\.km[lz]$/i, '').trim().slice(0, 100) : f.groupName,
         })),
       )
     } catch (err) {
@@ -245,12 +247,27 @@ export default function MapImport({ onLoggedOut }: Props) {
 
               {c.action === 'bases' && (
                 <div className="import-folder-detail">
-                  <span className="import-folder-meta">
-                    {Object.entries(f.baseTypes)
-                      .map(([code, n]) => `${typeName(code)} ${n}`)
-                      .join(' · ') || 'No pin has a clear type'}
-                  </span>
-                  {f.unclear > 0 && (
+                  {f.civilian ? (
+                    <div className="row">
+                      <label>
+                        Civilian folder: type for all {count(f.points, 'pin')}
+                        <select value={c.typeCode} onChange={(e) => change(f.index, { typeCode: e.target.value })}>
+                          {types.map((t) => (
+                            <option key={t.code} value={t.code}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  ) : (
+                    <span className="import-folder-meta">
+                      {Object.entries(f.baseTypes)
+                        .map(([code, n]) => `${typeName(code)} ${n}`)
+                        .join(' · ') || 'No pin has a clear type'}
+                    </span>
+                  )}
+                  {f.unclear > 0 && !f.civilian && (
                     <div className="row">
                       <label>
                         Type for the {count(f.unclear, 'pin')} with no clear type
@@ -274,6 +291,15 @@ export default function MapImport({ onLoggedOut }: Props) {
                       Put all of them in {country}
                     </label>
                   )}
+                  <label className="import-layer-name">
+                    Name in the map key
+                    <input dir="auto" maxLength={100} value={c.groupName ?? ''} onChange={(e) => change(f.index, { groupName: e.target.value })} />
+                    <span className="hint">
+                      {c.groupName?.trim()
+                        ? 'Its own row in the map key. Folders with the same name share one row.'
+                        : 'Empty: these bases show under their type (Airports, Radars…).'}
+                    </span>
+                  </label>
                 </div>
               )}
 
@@ -317,6 +343,12 @@ export default function MapImport({ onLoggedOut }: Props) {
     if (f.unclear > 0 && c.typeCode) addCounts(basesByType, { [c.typeCode]: f.unclear }) // they get the folder's type
   }
   const layerNames = [...new Set(withAction('layer').map(({ c }) => c.layerName?.trim() || ''))].filter((n) => n !== '')
+  // The bases' rows in the map key: one per name (folders with the same name share one, upper / lower case ignored)
+  const groupNames: string[] = [] // spelled like the first folder with that name (the backend does the same)
+  for (const { c } of baseFolders) {
+    const name = (c.groupName ?? '').trim().replace(/\s+/g, ' ')
+    if (name && !groupNames.some((n) => n.toLowerCase() === name.toLowerCase())) groupNames.push(name)
+  }
   const eventTotal = withAction('events').reduce((n, { f }) => n + f.points, 0)
   const skippedFolders = withAction('skip')
 
@@ -328,7 +360,12 @@ export default function MapImport({ onLoggedOut }: Props) {
   const missingShown = allSystems ? missingSorted : missingSorted.slice(0, SHORT_LIST)
   const missingSites = missingSorted.reduce((n, [, sites]) => n + sites, 0)
 
-  const unclearFolders = baseFolders.filter(({ f }) => f.unclear > 0) // pins with no clear type
+  // Pins with no clear type (civilian folders aside: their pins are all civilian sites, on purpose)
+  const unclearFolders = baseFolders.filter(({ f }) => f.unclear > 0 && !f.civilian)
+  const civilianFolders = baseFolders.filter(({ f }) => f.civilian)
+  const civilianTotal = civilianFolders.reduce((n, { f }) => n + f.points, 0)
+  const civilianByType: Record<string, number> = {}
+  for (const { f, c } of civilianFolders) if (c.typeCode) addCounts(civilianByType, { [c.typeCode]: f.points })
   const unclearTotal = unclearFolders.reduce((n, { f }) => n + f.unclear, 0)
   // The type each folder gives them: one type for all → that type in the dropdown, several → "their folder's type"
   const unclearByType: Record<string, number> = {}
@@ -425,6 +462,11 @@ export default function MapImport({ onLoggedOut }: Props) {
                   {Object.keys(basesByType).length > 0 && ` · ${listCounts(basesByType, typeName)}`}
                 </li>
               )}
+              {groupNames.length > 0 && (
+                <li>
+                  {count(groupNames.length, 'row')} in the map key: <bdi>{groupNames.join(', ')}</bdi>
+                </li>
+              )}
               {layerNames.length > 0 && (
                 <li>
                   {count(layerNames.length, 'frontline layer')}: <bdi>{layerNames.join(', ')}</bdi>
@@ -469,6 +511,16 @@ export default function MapImport({ onLoggedOut }: Props) {
                   )}
                 </p>
                 <p className="import-alert-note">Add them in Weapons with their range, before or after importing: the sites get linked when you add them.</p>
+              </div>
+            )}
+
+            {/* Civilian folders: their pins are never saved as military types */}
+            {civilianTotal > 0 && (
+              <div className="import-alert alert-info">
+                <p>
+                  {count(civilianTotal, 'pin')} in {count(civilianFolders.length, 'civilian folder')}: {listCounts(civilianByType, typeName)}, whatever
+                  their names or icons say. Change a folder's type under Change folders.
+                </p>
               </div>
             )}
 
@@ -562,7 +614,12 @@ export default function MapImport({ onLoggedOut }: Props) {
                   .join(', ')}
               </li>
             )}
-            {result.bases.duplicates > 0 && <li>Bases already on the map (skipped): {result.bases.duplicates}</li>}
+            {result.bases.duplicates > 0 && (
+              <li>
+                Bases already on the map (not added again): {result.bases.duplicates}
+                {result.bases.regrouped > 0 && ` · ${result.bases.regrouped} of them got this file's row in the map key and its icon`}
+              </li>
+            )}
             {result.layers.map((l) => (
               <li key={l.name}>
                 <bdi>{l.name}</bdi>: {l.replaced ? 'replaced' : 'new version'} · {count(l.areas, 'area')},{' '}

@@ -41,6 +41,7 @@ interface Draft {
   typeCode: string // bases: 'air_defence'…
   weaponId: number | null // air defence / radar sites: the system there
   iconId: number | null // bases: its own picture (null = the icon of its type)
+  group: string // bases: its row in the map key ('' = under its type)
   eventTypeId: number // events
   country: string
   description: string
@@ -56,6 +57,12 @@ function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+// The rows of a country's bases in the map key, A to Z (for the "Row in the map key" list)
+function groupsOfCountry(locations: MapLocation[], country: string): string[] {
+  const names = new Set(locations.filter((l) => l.country_code === country && l.group_name).map((l) => l.group_name!))
+  return [...names].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+}
+
 // The admin's box for bases and events on the map: click one to edit it, drag it to move it, Save.
 export default function MapItemEditor({ map, locations, events, systems, defaultCountry, disabled, closeSignal, onActiveChange, onHide, onSaved }: Props) {
   const [active, setActive] = useState(false)
@@ -67,6 +74,7 @@ export default function MapItemEditor({ map, locations, events, systems, default
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const groupsOf = (country: string) => groupsOfCountry(locations, country)
 
   // The pick handler is set once; these refs give it the latest data
   const data = useRef({ locations, events, draft })
@@ -116,14 +124,14 @@ export default function MapItemEditor({ map, locations, events, systems, default
         const l = locations.find((x) => x.id === id)
         if (!l) return
         open({
-          kind, id, lng: l.lng, lat: l.lat, name: l.name, typeCode: l.type_code, weaponId: l.weapon_id, iconId: l.icon_id ?? null, eventTypeId: 0,
+          kind, id, lng: l.lng, lat: l.lat, name: l.name, typeCode: l.type_code, weaponId: l.weapon_id, iconId: l.icon_id ?? null, group: l.group_name ?? '', eventTypeId: 0,
           country: l.country_code, description: l.description ?? '', occurredAt: '',
         })
       } else {
         const e = events.find((x) => x.id === id)
         if (!e) return
         open({
-          kind, id, lng: e.lng, lat: e.lat, name: e.title, typeCode: '', weaponId: null, iconId: null, eventTypeId: e.event_type_id,
+          kind, id, lng: e.lng, lat: e.lat, name: e.title, typeCode: '', weaponId: null, iconId: null, group: '', eventTypeId: e.event_type_id,
           country: e.country_code ?? '', description: e.description ?? '', occurredAt: toLocalInput(e.occurred_at),
         })
       }
@@ -166,7 +174,7 @@ export default function MapItemEditor({ map, locations, events, systems, default
       const kind: PickKind = mode === 'placing-location' ? 'location' : 'event'
       open({
         kind, id: null, lng: e.lngLat.lng, lat: e.lngLat.lat, name: '',
-        typeCode: locationTypes[0]?.code ?? '', weaponId: null, iconId: null, eventTypeId: eventTypes[0]?.id ?? 0,
+        typeCode: locationTypes[0]?.code ?? '', weaponId: null, iconId: null, group: '', eventTypeId: eventTypes[0]?.id ?? 0,
         country: defaultCountry, description: '', occurredAt: toLocalInput(new Date().toISOString()),
       })
     }
@@ -246,6 +254,7 @@ export default function MapItemEditor({ map, locations, events, systems, default
           description: draft.description.trim() || null, lat: draft.lat, lng: draft.lng,
           weapon_id: draft.weaponId,
           icon_id: draft.iconId,
+          group_name: draft.group.trim() || null,
         }
         if (draft.id === null) await createLocation(input)
         else await updateLocation(draft.id, input)
@@ -430,6 +439,26 @@ export default function MapItemEditor({ map, locations, events, systems, default
               <span className="editor-field-name">Icon</span>
               <IconPicker value={draft.iconId} onChange={(iconId) => update({ iconId })} noneLabel="Type icon" />
             </div>
+          )}
+
+          {/* Bases: its row in the map key. The list offers the country's rows; a new name makes a new row. */}
+          {draft.kind === 'location' && (
+            <label>
+              Row in the map key
+              <input
+                list="base-groups"
+                dir="auto"
+                maxLength={100}
+                value={draft.group}
+                placeholder="Empty = under its type"
+                onChange={(e) => update({ group: e.target.value })}
+              />
+              <datalist id="base-groups">
+                {groupsOf(draft.country).map((g) => (
+                  <option key={g} value={g} />
+                ))}
+              </datalist>
+            </label>
           )}
 
           {/* Only for air defence and radar sites: which system is here (it decides the coverage ring) */}

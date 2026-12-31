@@ -170,6 +170,7 @@ async function toRow(input: SaveLocationInput): Promise<LocationRow> {
     typeId,
     weaponId: input.weaponId,
     iconId: input.iconId,
+    groupName: input.groupName,
     name: input.name,
     countryCode: input.countryCode,
     lng: input.lng,

@@ -14,6 +14,7 @@ import navalBaseIcon from '../assets/icons/naval_base.png'
 import airDefenceIcon from '../assets/icons/air_defence.png'
 import radarIcon from '../assets/icons/radar.png'
 import missileBaseIcon from '../assets/icons/missile_base.png'
+import civilianSiteIcon from '../assets/icons/civilian_site.png'
 
 // Which picture to use for each location type (the map knows them by these names)
 const ICONS: Record<string, string> = {
@@ -23,6 +24,7 @@ const ICONS: Record<string, string> = {
   air_defence: airDefenceIcon,
   radar: radarIcon,
   missile_base: missileBaseIcon,
+  civilian_site: civilianSiteIcon, // grey building: civil airports and ports, factories, government buildings…
 }
 
 // Called after a visitor clicks a base and its popup opens. MapPage uses it to show an air defence site's range,
@@ -100,6 +102,7 @@ export async function setupLocationLayers(map: maplibregl.Map) {
         'air_defence', '#a81050',
         'radar', '#405860',
         'missile_base', '#d84010',
+        'civilian_site', '#5b6670',
         '#287830', // military_base (and anything else)
       ],
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 2.5, 6, 3.5, 8, 4.5],

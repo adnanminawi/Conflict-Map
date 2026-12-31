@@ -58,6 +58,61 @@ export function keepShape(feature: Feature, visible: Visible): boolean {
   return visible.frontlines
 }
 
+// ---------- Base groups (the map key's rows for bases) ----------
+
+// The usual row name of each base type, for bases with no group
+export const BASE_TYPE_LABELS: Record<string, string> = {
+  military_base: 'Military bases',
+  airport: 'Airports',
+  naval_base: 'Naval bases',
+  air_defence: 'Air defence',
+  radar: 'Radars',
+  missile_base: 'Missile bases',
+  civilian_site: 'Civilian sites',
+}
+
+// One row of bases in the map key: an imported folder ("IRGC missile bases"), or a type for bases with no group
+export interface LegendGroup {
+  key: string // the name in lower case: "Air Bases" and "air bases" are one row
+  name: string
+  count: number
+  icons: { iconId: number; typeCode: string }[] // its pictures, most used first (iconId 0 = the type's usual icon)
+}
+
+// A base's row in the map key: its group, else its type ("Airports")
+export function baseGroupName(l: MapLocation): string {
+  return l.group_name?.trim() || BASE_TYPE_LABELS[l.type_code] || l.type_name
+}
+
+export const groupKey = (name: string) => name.toLowerCase()
+
+// The rows of the selected country's bases, in the order of the imported file: an import saves the bases
+// folder by folder, so the row whose first base was saved first comes first (its smallest id)
+export function baseGroups(locations: MapLocation[], country: string, maxIcons: number): LegendGroup[] {
+  const groups = new Map<string, { name: string; count: number; firstId: number; icons: Map<string, number> }>()
+  for (const l of locations) {
+    if (!inCountry(l.country_code, country)) continue
+    const name = baseGroupName(l)
+    const group = groups.get(groupKey(name)) ?? { name, count: 0, firstId: l.id, icons: new Map() }
+    group.count++
+    group.firstId = Math.min(group.firstId, l.id)
+    const icon = `${l.icon_id ?? 0}|${l.type_code}` // a picture of its own, or its type's icon
+    group.icons.set(icon, (group.icons.get(icon) ?? 0) + 1)
+    groups.set(groupKey(name), group)
+  }
+  return [...groups.entries()]
+    .sort((a, b) => a[1].firstId - b[1].firstId)
+    .map(([key, g]) => ({
+      key,
+      name: g.name,
+      count: g.count,
+      icons: [...g.icons.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, maxIcons)
+        .map(([icon]) => ({ iconId: Number(icon.split('|')[0]), typeCode: icon.split('|')[1] })),
+    }))
+}
+
 // ---------- Sides ----------
 
 export interface LegendSide {
