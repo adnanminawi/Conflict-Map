@@ -11,6 +11,7 @@ export interface MapLocation {
   icon: string;
   weapon_id: number | null; // the defence system at this site (null = none)
   icon_id: number | null; // the icon from its KMZ file (null = the icon of its type)
+  group_name: string | null; // its group in the map key, e.g. "IRGC missile bases" (null = shown under its type)
 }
 
 // What a KML import did (or would do, in a dry run).
@@ -39,6 +40,7 @@ export interface SaveLocationInput {
   lng: number;
   weaponId: number | null;
   iconId?: number | null; // a saved icon; null = the icon of its type; undefined = keep the one it has
+  groupName?: string | null; // its group in the map key; null = none (shown under its type); undefined = keep the one it has
 }
 
 // One location as the repository saves it (the type code already turned into its id)
@@ -51,4 +53,5 @@ export interface LocationRow {
   description: string | null;
   weaponId: number | null;
   iconId?: number | null; // its own icon (from a KMZ, or chosen by the admin); undefined = keep the one it has
+  groupName?: string | null; // its group in the map key; undefined = keep the one it has
 }

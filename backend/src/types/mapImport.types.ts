@@ -21,6 +21,8 @@ export interface PreviewFolder {
   systems: { linked: number; missing: Record<string, number> };
   countries: Record<string, number>; // pins per country found from the borders, e.g. { YE: 36, SA: 2 }
   layerName: string; // frontlines: the layer name (the folder's name). Every folder is a layer without a side.
+  groupName: string; // bases: their group in the map key (the folder's own name, without its parent folders)
+  civilian: boolean; // the folder (or a parent folder) says civilian: every pin gets typeCode, whatever its name or icon
 }
 
 export interface MapImportPreview {
@@ -35,13 +37,15 @@ export interface FolderChoice {
   typeCode?: string; // bases: the type for unclear pins
   fileCountry?: boolean; // bases / events: true = every pin gets the file's country (not the one found from the borders)
   layerName?: string; // layer
+  groupName?: string; // bases: their group in the map key; "" = none (they show under their type)
   eventTypeId?: number; // events
 }
 
 // What the import did
 export interface MapImportResult {
   // linked = air defence / radar sites linked to their system; missing = systems not in the weapons table, e.g. { 'SA-2': 28 }
-  bases: { saved: number; duplicates: number; linked: number; missing: Record<string, number>; byType: Record<string, number> };
+  // regrouped = bases already on the map (duplicates) that got this import's group in the map key
+  bases: { saved: number; duplicates: number; regrouped: number; linked: number; missing: Record<string, number>; byType: Record<string, number> };
   layers: { name: string; replaced: boolean; areas: number; lines: number; icons: number }[];
   events: { saved: number; duplicates: number };
   skipped: number; // placemarks in "skip" folders, plus lines / areas in bases or strikes folders

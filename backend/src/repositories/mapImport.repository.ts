@@ -41,16 +41,37 @@ export async function findCountries(points: { lng: number; lat: number }[], main
 
 // ---------- Bases ----------
 
-// Same type already within `meters`? (also sees the bases saved earlier in this import: same transaction)
-export async function locationExistsNear(client: PoolClient, lng: number, lat: number, typeId: number, meters: number) {
-  const { rows } = await client.query(
-    `SELECT 1 FROM locations
-      WHERE location_type_id = $1
-        AND ST_DWithin(geom::geography, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $4)
-      LIMIT 1`,
-    [typeId, lng, lat, meters],
+// The bases of this type within `meters` of a pin (the same base, imported before).
+// With a group / an icon: they get it too. found = how many there are, changed = how many got a new group or icon.
+// "IS DISTINCT FROM" is like != but also works with NULL (no group yet). COALESCE($x, old) = keep the old one when $x is NULL.
+export async function groupLocationsNear(
+  client: PoolClient,
+  lng: number,
+  lat: number,
+  typeId: number,
+  meters: number,
+  groupName: string | null,
+  iconId: number | null,
+): Promise<{ found: number; changed: number }> {
+  const { rows } = await client.query<{ found: string; changed: string }>(
+    `WITH near AS (
+       SELECT id, group_name, icon_id FROM locations
+        WHERE location_type_id = $1
+          AND ST_DWithin(geom::geography, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $4)
+     ), changed AS (
+       UPDATE locations l
+          SET group_name = COALESCE($5::varchar, l.group_name),
+              icon_id = COALESCE($6::integer, l.icon_id)
+         FROM near
+        WHERE l.id = near.id
+          AND (($5::varchar IS NOT NULL AND near.group_name IS DISTINCT FROM $5::varchar)
+            OR ($6::integer IS NOT NULL AND near.icon_id IS DISTINCT FROM $6::integer))
+       RETURNING l.id
+     )
+     SELECT (SELECT count(*) FROM near) AS found, (SELECT count(*) FROM changed) AS changed`,
+    [typeId, lng, lat, meters, groupName, iconId],
   );
-  return rows.length > 0;
+  return { found: Number(rows[0].found), changed: Number(rows[0].changed) };
 }
 
 export async function insertLocation(
@@ -64,12 +85,13 @@ export async function insertLocation(
     lng: number;
     lat: number;
     description: string | null;
+    groupName: string | null; // its group in the map key (null = shown under its type)
   },
 ): Promise<void> {
   await client.query(
-    `INSERT INTO locations (location_type_id, weapon_id, icon_id, name, country_code, geom, description)
-     VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_MakePoint($6, $7), 4326), $8)`,
-    [loc.typeId, loc.weaponId, loc.iconId, loc.name, loc.countryCode, loc.lng, loc.lat, loc.description],
+    `INSERT INTO locations (location_type_id, weapon_id, icon_id, name, country_code, geom, description, group_name)
+     VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_MakePoint($6, $7), 4326), $8, $9)`,
+    [loc.typeId, loc.weaponId, loc.iconId, loc.name, loc.countryCode, loc.lng, loc.lat, loc.description, loc.groupName],
   );
 }
 

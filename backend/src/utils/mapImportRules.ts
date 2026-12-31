@@ -2,8 +2,16 @@
 // They are only guesses: the admin sees them in the preview and can change any of them.
 // Add words here when a new file uses other names.
 
-// Folders of places that are not military: the base map already shows cities and mountains
-const SKIP_WORDS = /cit(y|ies)|towns?|villages?|mountains?|المدن|مدن|قرى|القرى|جبال|الجبال/i;
+// Folders of places that are not military: the base map already shows cities and mountains.
+// Whole words only: "electricity" is not "city", and "مدنية" (civilian) is not "مدن" (cities).
+// (?<!\p{L}) / (?!\p{L}) = "no letter just before / after": \b doesn't work with Arabic letters.
+// Arabic words may start with و (and) / ال (the): "والمدن", "القرى".
+const SKIP_WORDS = /(?<!\p{L})(cit(y|ies)|towns?|villages?|mountains?|و?(ال)?(مدن|قرى|جبال))(?!\p{L})/iu;
+
+// Folders of civilian places (civil airports and ports, factories, government buildings…): every pin in them
+// becomes a "Civilian site", whatever its name or icon says, so a civil port is never saved as a naval base.
+// مدني / مدنية / المدنية / ومدنية…, civil / civilian.
+const CIVILIAN_WORDS = /(?<!\p{L})(civil(ian)?|و?(ال)?مدني(ة|ون|ين)?)(?!\p{L})/iu;
 
 // Folders of strikes → events
 const STRIKE_WORDS = /strikes?|air ?raids?|bombing|shelling|attacks|غارة|غارات|قصف|استهداف|ضربة|ضربات/i;
@@ -12,6 +20,12 @@ const STRIKE_WORDS = /strikes?|air ?raids?|bombing|shelling|attacks|غارة|غ�
 // Everything else in the file is kept, also site parts (launchers, bunkers) and inactive sites.
 export function isSkipFolder(name: string): boolean {
   return SKIP_WORDS.test(name);
+}
+
+// A folder path is civilian when the folder, or one of its parent folders, says so:
+// "Nuclear and civilian sites / Space centres" → civilian (from the parent folder)
+export function isCivilianFolder(path: string): boolean {
+  return CIVILIAN_WORDS.test(path);
 }
 
 export function isStrikeFolder(name: string): boolean {

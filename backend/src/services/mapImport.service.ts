@@ -18,8 +18,8 @@ import {
 } from '../types/mapImport.types';
 import { AppError } from '../utils/AppError';
 import { classifyFolder, classifyIcon, classifySite } from '../utils/classifySite';
-import { pinPoint, readFolders, type KmlFolder } from '../utils/kml';
-import { frontlineIcon, isSkipFolder, isStrikeFolder } from '../utils/mapImportRules';
+import { NO_FOLDER, pinPoint, readFolders, type KmlFolder } from '../utils/kml';
+import { frontlineIcon, isCivilianFolder, isSkipFolder, isStrikeFolder } from '../utils/mapImportRules';
 import { cleanShapes, cleanText } from '../utils/shapes';
 import { makeSystemFinder } from '../utils/systemMatch';
 import { checkCountry } from './countries.service';
@@ -27,6 +27,7 @@ import { fileIcons } from './fileIcons.service';
 import { clearLayersCache } from './layers.service';
 
 const DUPLICATE_METERS = 50; // same type closer than this = the same base / strike
+const GROUP_MAX = 100; // the longest group name in the map key (locations.group_name)
 const DEFAULT_BASE_TYPE = 'military_base';
 const DEFAULT_NAMES = /^(untitled placemark|unnamed|placemark)$/i; // Google Earth's name for a new pin = no name
 const SYSTEM_TYPES = ['air_defence', 'radar']; // site types that are linked to a system of the weapons table
@@ -108,8 +109,12 @@ function guessAction(folder: KmlFolder, counts: ReturnType<typeof countShapes>, 
   return 'skip';
 }
 
-// The type for a folder's unclear pins: from the folder's name ("Airports" → airport), else a military base
+const CIVILIAN_TYPE = 'civilian_site'; // sql/civilian-sites.sql
+
+// The type for a folder's unclear pins: a civilian folder → civilian site; else from the folder's name
+// ("Airports" → airport), else a military base
 function folderType(folder: KmlFolder, typeCodes: Set<string>): string {
+  if (isCivilianFolder(folder.name) && typeCodes.has(CIVILIAN_TYPE)) return CIVILIAN_TYPE;
   const code = classifyFolder(folder.name);
   return code && typeCodes.has(code) ? code : DEFAULT_BASE_TYPE;
 }
@@ -125,6 +130,12 @@ async function checkFile(country: string, file: Buffer, fileName: string) {
   const folders = readFolders(file, fileName);
   if (folders.length === 0) throw AppError.badRequest('No placemarks found. Is this a valid KML/KMZ file?');
   return folders;
+}
+
+// A folder's group in the map key: its own name, without its parent folders ("Iran / Air bases" → "Air bases")
+function groupOf(folderName: string): string {
+  if (folderName === NO_FOLDER) return '';
+  return (folderName.split(' / ').pop() ?? folderName).trim().replace(/\s+/g, ' ').slice(0, GROUP_MAX);
 }
 
 // ---------- Step 1: preview ----------
@@ -144,10 +155,12 @@ export async function previewMap(file: Buffer, fileName: string, country: string
     const pins = pinsPerFolder[index];
     const counts = countShapes(folder);
 
+    // A civilian folder: every pin gets the folder's type (a civil port's anchor icon doesn't make it a naval base)
+    const civilian = isCivilianFolder(folder.name);
     const baseTypes: Record<string, number> = {};
     let unclear = 0;
     for (const pin of pins) {
-      if (pin.type && typeCodes.has(pin.type)) baseTypes[pin.type] = (baseTypes[pin.type] ?? 0) + 1;
+      if (!civilian && pin.type && typeCodes.has(pin.type)) baseTypes[pin.type] = (baseTypes[pin.type] ?? 0) + 1;
       else unclear++;
     }
 
@@ -160,7 +173,7 @@ export async function previewMap(file: Buffer, fileName: string, country: string
     const unclearType = folderType(folder, typeCodes);
     const systems = { linked: 0, missing: {} as Record<string, number> };
     pins.forEach((pin, i) => {
-      const type = pin.type && typeCodes.has(pin.type) ? pin.type : unclearType;
+      const type = !civilian && pin.type && typeCodes.has(pin.type) ? pin.type : unclearType;
       if (!SYSTEM_TYPES.includes(type)) return;
       if (findSystem([pin.name, pin.description, folder.name], type, [pinCountries[i], country]) !== null) systems.linked++;
       else {
@@ -181,6 +194,8 @@ export async function previewMap(file: Buffer, fileName: string, country: string
       systems,
       countries,
       layerName: folder.name.slice(0, 150),
+      groupName: groupOf(folder.name),
+      civilian,
     };
   });
 
@@ -207,7 +222,7 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
   const findSystem = makeSystemFinder(await weaponsRepository.findAll());
 
   const result: MapImportResult = {
-    bases: { saved: 0, duplicates: 0, linked: 0, missing: {}, byType: {} },
+    bases: { saved: 0, duplicates: 0, regrouped: 0, linked: 0, missing: {}, byType: {} },
     layers: [],
     events: { saved: 0, duplicates: 0 },
     skipped: 0,
@@ -217,6 +232,7 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
 
   // 1. Check every choice before saving anything. A folder with no choice is skipped.
   const choices = new Map<number, FolderChoice>();
+  const groupSpelling = new Map<string, string>(); // "air bases" → "Air Bases": one row in the map key, spelled like its first folder
   for (const choice of input.choices) {
     if (!Number.isInteger(choice.index) || !folders[choice.index]) throw AppError.badRequest('Unknown folder in the choices');
     if (!FOLDER_ACTIONS.includes(choice.action)) throw AppError.badRequest(`Unknown action "${choice.action}"`);
@@ -227,6 +243,13 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
     }
     if (choice.action === 'events' && !eventTypes.has(Number(choice.eventTypeId))) {
       throw AppError.badRequest(`"${folderName}": choose an event type`);
+    }
+    if (choice.action === 'bases') {
+      // Their group in the map key: "" = none (they show under their type)
+      const group = typeof choice.groupName === 'string' ? choice.groupName.trim().replace(/\s+/g, ' ') : '';
+      if (group.length > GROUP_MAX) throw AppError.badRequest(`"${folderName}": the legend name is too long (max ${GROUP_MAX})`);
+      if (group && !groupSpelling.has(group.toLowerCase())) groupSpelling.set(group.toLowerCase(), group);
+      choice.groupName = group ? groupSpelling.get(group.toLowerCase()) : '';
     }
     if (choice.action === 'layer') {
       const name = (choice.layerName ?? '').trim();
@@ -296,10 +319,18 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
         const countryCode = choice.fileCountry ? input.country : found;
 
         if (choice.action === 'bases') {
-          // Its type: from its name or icon, else the folder's type
-          const type = types.get(pin.type && types.has(pin.type) ? pin.type : choice.typeCode!)!;
-          if (await mapImportRepository.locationExistsNear(client, pin.lng, pin.lat, type.id, DUPLICATE_METERS)) {
+          // Its type: from its name or icon, else the folder's type. A civilian folder: always the folder's type.
+          const ownType = !isCivilianFolder(folderName) && pin.type && types.has(pin.type) ? pin.type : null;
+          const type = types.get(ownType ?? choice.typeCode!)!;
+          const group = choice.groupName || null;
+          // Its own icon from the KMZ: the picture is saved (once) and linked to the base
+          const iconId = await icons.idFor(client, pin.iconLink);
+          // Already on the map (same type, within 50 m): not saved again, but it gets this folder's group and icon,
+          // so importing a file again sorts the bases imported before (older files, before groups existed)
+          const near = await mapImportRepository.groupLocationsNear(client, pin.lng, pin.lat, type.id, DUPLICATE_METERS, group, iconId);
+          if (near.found > 0) {
             result.bases.duplicates++;
+            if (near.changed > 0) result.bases.regrouped++;
             continue;
           }
           // An air defence / radar pin → linked to its system, found in its name, description or folder
@@ -314,8 +345,6 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
             }
           }
 
-          // Its own icon from the KMZ: the picture is saved (once) and linked to the base
-          const iconId = await icons.idFor(client, pin.iconLink);
           if (iconId !== null) result.fileIcons++;
 
           await mapImportRepository.insertLocation(client, {
@@ -327,6 +356,7 @@ export async function importMap(input: ImportMapInput, adminId: number): Promise
             lng: pin.lng,
             lat: pin.lat,
             description: pin.description,
+            groupName: group,
           });
           result.bases.saved++;
           result.bases.byType[type.name] = (result.bases.byType[type.name] ?? 0) + 1;

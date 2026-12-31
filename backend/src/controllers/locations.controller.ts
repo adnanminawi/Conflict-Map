@@ -91,7 +91,7 @@ export async function updateLocation(req: Request, res: Response, next: NextFunc
   }
 }
 
-// Checks the body of a create / update: { type, name, country_code, description?, lat, lng, weapon_id?, icon_id? }
+// Checks the body of a create / update: { type, name, country_code, description?, lat, lng, weapon_id?, icon_id?, group_name? }
 function readLocationBody(body: any): SaveLocationInput {
   if (!body || typeof body !== 'object') throw AppError.badRequest('Body must be JSON');
 
@@ -111,6 +111,16 @@ function readLocationBody(body: any): SaveLocationInput {
     if (!Number.isInteger(iconId) || iconId < 1) throw AppError.badRequest('icon_id must be an icon id or null');
   }
 
+  // group_name: its group in the map key (text), null or "" = none (shown under its type), missing = don't change it
+  let groupName: string | null | undefined;
+  if (body.group_name === null) groupName = null;
+  else if (body.group_name !== undefined) {
+    if (typeof body.group_name !== 'string') throw AppError.badRequest('group_name must be text or null');
+    const text: string = body.group_name.trim().replace(/\s+/g, ' ');
+    if (text.length > 100) throw AppError.badRequest('The group name is too long (max 100 characters)');
+    groupName = text || null;
+  }
+
   const typeCode = typeof body.type === 'string' ? body.type.trim() : '';
   if (!typeCode) throw AppError.badRequest('type is required, e.g. "air_defence"');
 
@@ -124,7 +134,7 @@ function readLocationBody(body: any): SaveLocationInput {
   if (body.lat == null || !Number.isFinite(lat) || lat < -90 || lat > 90) throw AppError.badRequest('lat must be between -90 and 90');
   if (body.lng == null || !Number.isFinite(lng) || lng < -180 || lng > 180) throw AppError.badRequest('lng must be between -180 and 180');
 
-  return { typeCode, name, countryCode, description, lat, lng, weaponId, iconId };
+  return { typeCode, name, countryCode, description, lat, lng, weaponId, iconId, groupName };
 }
 
 // The :id in the URL must be a positive whole number
