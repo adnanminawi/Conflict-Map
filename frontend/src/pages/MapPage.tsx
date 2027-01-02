@@ -41,7 +41,6 @@ import EventDetail from '../components/EventDetail'
 import { AdBox } from '../components/Ads'
 import { useNews, type NewsLang } from '../hooks/useNews'
 import { MeasureControl } from '../map/Measuretool'
-import { ClusterControl } from '../map/clusterControl'
 import { enableFileIcons } from '../map/fileIcons'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { MAPTILER_KEY, MAP_STYLE, START_CENTER, START_ZOOM } from '../map/config'
@@ -206,7 +205,6 @@ export default function MapPage() {
       setCloseItemEditor((n) => n + 1)
     })
     map.addControl(measure, 'top-right')
-    map.addControl(new ClusterControl(), 'top-right') // under the ruler: group nearby bases and events
     measureRef.current = measure
     mapRef.current = map
 
