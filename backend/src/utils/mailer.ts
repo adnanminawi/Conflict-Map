@@ -9,12 +9,15 @@ import { open } from './secretBox';
 // With neither (on your computer) nothing is sent: the email is written in the backend's log instead,
 // so the link can be copied from there.
 
+// A name and an address are kept apart (not "Name <address>"): a name with a comma or an @ would be misread.
+export type From = string | { name: string; address: string };
+
 interface Smtp {
   host: string;
   port: number;
   user: string;
   pass: string | null;
-  from: string;
+  from: From;
   siteUrl: string;
 }
 
@@ -37,11 +40,17 @@ export async function loadEmailSettings(): Promise<void> {
         port: s.port,
         user: s.user,
         pass: s.pass ? open(s.pass) : null,
-        from: s.from_email ? (s.from_name ? `${s.from_name} <${s.from_email}>` : s.from_email) : s.user,
+        from: fromAddress(s),
         siteUrl: s.site_url,
       }
     : null;
   transporter = null; // made again with the new settings
+}
+
+// The sender made from the panel's settings
+export function fromAddress(s: { from_name: string; from_email: string; user: string }): From {
+  if (!s.from_email) return s.user;
+  return s.from_name ? { name: s.from_name, address: s.from_email } : s.from_email;
 }
 
 function fromServer(): Smtp | null {
