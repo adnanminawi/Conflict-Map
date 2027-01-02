@@ -1,7 +1,7 @@
 import { deleteSetting, findSetting, saveSetting } from '../repositories/settings.repository';
 import type { EmailSettingsInput, EmailSettingsView, StoredEmailSettings } from '../types/emailSettings.types';
 import { AppError } from '../utils/AppError';
-import { loadEmailSettings, mailSource, makeTransport, siteUrl } from '../utils/mailer';
+import { fromAddress, loadEmailSettings, mailSource, makeTransport, siteUrl } from '../utils/mailer';
 import { open, seal } from '../utils/secretBox';
 
 // The settings for the panel: never the password itself
@@ -56,7 +56,7 @@ export async function sendTestEmail(input: EmailSettingsInput, to: string): Prom
     const saved = (await findSetting<StoredEmailSettings>('email'))?.value?.pass;
     pass = saved ? open(saved) : null;
   }
-  const from = input.from_email ? (input.from_name ? `${input.from_name} <${input.from_email}>` : input.from_email) : input.user;
+  const from = fromAddress(input);
   const transport = makeTransport({ host: input.host, port: input.port, user: input.user, pass, from, siteUrl: input.site_url });
   try {
     await transport.verify(); // connects and logs in: the clearest errors come from here
