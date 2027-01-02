@@ -1,6 +1,5 @@
 // Confirmed events (strikes, attacks…), drawn by the map itself, like the bases.
-// Every event shows on its own. With the Group button on (clusterControl.ts), nearby events merge into a red circle
-// with a number when zoomed out; click it to zoom in.
+// Every event shows on its own (no grouping).
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource } from 'maplibre-gl'
 import type { MapEvent } from '../types'
@@ -278,38 +277,10 @@ const IS_FIRE: maplibregl.ExpressionSpecification = ['==', ['get', 'icon'], 'fir
 export function setupEventLayers(map: maplibregl.Map) {
   // 1. Pins are drawn when first needed, one per color ("pin-#E53935"): see enableFileIcons in fileIcons.ts
 
-  // 2. The data. Grouping starts off: the Group button turns it on (clusterControl.ts).
+  // 2. The data
   map.addSource('events', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
-    cluster: false,
-  })
-
-  // 3. Clusters: red circles (bases use dark ones), bigger when they hold more events
-  map.addLayer({
-    id: 'events-clusters',
-    type: 'circle',
-    source: 'events',
-    filter: ['has', 'point_count'],
-    paint: {
-      'circle-color': 'rgba(229, 57, 53, 0.9)',
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 1.5,
-      'circle-radius': ['step', ['get', 'point_count'], 14, 10, 17, 50, 21, 200, 26],
-    },
-  })
-  map.addLayer({
-    id: 'events-count',
-    type: 'symbol',
-    source: 'events',
-    filter: ['has', 'point_count'],
-    layout: {
-      'text-field': ['get', 'point_count_abbreviated'],
-      'text-font': ['Noto Sans Regular'], // the map's own fonts (MapTiler)
-      'text-size': 12,
-      'text-allow-overlap': true,
-    },
-    paint: { 'text-color': '#ffffff' },
   })
 
   // 4. The gold ring around events with a card (under the pins and dots, see "The ring" above)
@@ -322,14 +293,14 @@ export function setupEventLayers(map: maplibregl.Map) {
     id: 'events-ring-pin',
     type: 'circle',
     source: 'events',
-    filter: ['all', ['!', ['has', 'point_count']], ['get', 'card'], ['!', IS_FIRE]],
+    filter: ['all', ['get', 'card'], ['!', IS_FIRE]],
     paint: { ...ring, 'circle-radius': PIN_RING, 'circle-translate': [0, -28] }, // around the pin's head
   })
   map.addLayer({
     id: 'events-ring-fire',
     type: 'circle',
     source: 'events',
-    filter: ['all', ['!', ['has', 'point_count']], ['get', 'card'], IS_FIRE],
+    filter: ['all', ['get', 'card'], IS_FIRE],
     paint: { ...ring, 'circle-radius': fireRadius(0) },
   })
 
@@ -339,7 +310,6 @@ export function setupEventLayers(map: maplibregl.Map) {
     id: 'events-pins',
     type: 'symbol',
     source: 'events',
-    filter: ['!', ['has', 'point_count']],
     layout: {
       'icon-image': ['case', IS_FIRE, 'fire-dot', ['concat', 'pin-', ['get', 'color']]],
       'icon-anchor': ['case', IS_FIRE, 'center', 'bottom'],
@@ -353,17 +323,6 @@ export function setupEventLayers(map: maplibregl.Map) {
       ],
       'icon-allow-overlap': true, // show every event, even when they overlap
     },
-  })
-
-  // 6. Click a cluster → zoom in until it splits
-  map.on('click', 'events-clusters', async (e) => {
-    // Measuring, placing a weapon or drawing frontlines: the click is for that. Editing events: clusters still zoom.
-    if (!arePopupsEnabled() && !getPickHandler()) return
-    const cluster = e.features?.[0]
-    if (!cluster) return
-    const source = map.getSource('events') as GeoJSONSource
-    const zoom = await source.getClusterExpansionZoom(cluster.properties.cluster_id)
-    map.easeTo({ center: (cluster.geometry as GeoJSON.Point).coordinates as [number, number], zoom })
   })
 
   // 7. Click a pin → the event's card
@@ -392,8 +351,8 @@ export function setupEventLayers(map: maplibregl.Map) {
     popup.getElement().querySelector('img')?.addEventListener('load', fit)
   })
 
-  // 8. Hand cursor over clusters and pins
-  for (const id of ['events-clusters', 'events-pins']) {
+  // 8. Hand cursor over pins
+  for (const id of ['events-pins']) {
     map.on('mouseenter', id, () => (arePopupsEnabled() || getPickHandler()) && (map.getCanvas().style.cursor = 'pointer'))
     map.on('mouseleave', id, () => (arePopupsEnabled() || getPickHandler()) && (map.getCanvas().style.cursor = ''))
   }
